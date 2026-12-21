@@ -3,7 +3,7 @@
 import os,re,json,hashlib
 S=os.path.dirname(os.path.abspath(__file__));R=lambda f:open(os.path.join(S,f),encoding='utf-8').read()
 O=os.path.join(S,'..','public') if os.path.basename(S)=='src' else S
-T=json.loads(R('sprites.json'));p=R('page.html');S2=json.loads(R('audio.json'));NW=json.loads(R('news.json'));GJ=R('game.js').replace('/*SOUND*/',R('sound.js')).replace('/*FIGHT*/',R('vfx.js')+'\n'+R('fight.js')).replace('/*NEWS*/',R('news.js')).replace('/*TALK*/',R('talk.js')+'\n'+R('event.js'))
+T=json.loads(R('sprites.json'));p=R('page.html');S2=json.loads(R('audio.json'));NW=json.loads(R('news.json'));GJ=R('game.js').replace('/*SOUND*/',R('sound.js')).replace('/*FIGHT*/',R('vfx.js')+'\n'+R('fight.js')).replace('/*NEWS*/',R('news.js')).replace('/*TALK*/',R('talk.js')+'\n'+R('event.js')+'\n'+R('city.js'))
 def make(spr,art,aud):
     q=p
     for k,f in(('/*RULES*/',R('rules.js')),('/*SPRITES*/',json.dumps(spr)),('/*AUDIO*/',json.dumps(aud)),('/*NEWSJ*/',json.dumps(NW,ensure_ascii=False)),('/*GAME*/',(('window.ART='+json.dumps(art)+';\n') if art else '')+GJ),('/*HOME*/',R('home.js'))):q=q.replace(k,f)
@@ -14,9 +14,10 @@ if O!=S:                                          # 网站版：各族升级图�
     G={};CV=re.findall(r"'(\w+_G\d)'",re.search(r'const HERO = .*',R('home.js'))[0])
     for k in list(T):
         if k in CV:continue                                                                 # 封面六名武将直接放进网页
-        if re.match(r'(boss|prop)_',k):G.setdefault('region',{})[k]=T.pop(k);continue        # 地形：大地图才下载
+        if re.match(r'(boss|prop|gw)_',k):G.setdefault('region',{})[k]=T.pop(k);continue        # 地形：大地图才下载
         if re.match(r'(beast|ev|evt)_',k):G.setdefault('event',{})[k]=T.pop(k);continue      # 事件图：有事件才下载
         if re.search(r'_[gG][1-5]$',k):G.setdefault(k.split('_')[0]+'_gen',{})[k]=T.pop(k)   # 武将头像和全身
+        elif re.search(r'_(cou|hos|tac|tow|vau|alt)(_[23])?$',k):G.setdefault(k.split('_')[0],{})[k]=T.pop(k)   # 东区建筑
         elif re.search(r'_[23]$',k):G.setdefault(k.split('_')[0],{})[k]=T.pop(k)
         elif re.search(r'_[shbx]_[pt]$',k):G.setdefault(k.split('_')[0]+'_ev',{})[k]=T.pop(k)   # 进化兵：看到才下载
     os.makedirs(os.path.join(O,'art'),exist_ok=True);A={}
