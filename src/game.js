@@ -5,12 +5,12 @@ const $ = i => document.getElementById(i), IMG = {}, KEY = 'six-race-v' + G.VER,
 // 换内容：没变就不动；变了也沿用旧图片，不会闪
 const own = s => { if (!W || !me || me.race === 'human' || typeof s !== 'string') return s; return s.replace(/主城/g, RACE[me.race].b.hall).replace(/小城/g, G.SUB_N[me.race] || '小城'); };
 function setH(el, h) { h = own(h); if (el._h === h && el.firstChild) return false; const o = {}; el.querySelectorAll('img').forEach(i => (o[i.src] = o[i.src] || []).push(i)); el.innerHTML = h; el._h = h; el.querySelectorAll('img').forEach(i => { const q = o[i.src] && o[i.src].shift(); if (q) i.replaceWith(q); }); return true; }
-let ldN = 0; const big = k => /_(gnd|2|3|[shbx]_[pt])$/.test(k), ldAll = Object.keys(SPR).filter(k => !big(k)).length, ldTry = {};
+let ldN = 0; const big = k => /_(gnd|2|3|g[1-5]|[shbx]_[pt])$/.test(k), ldAll = Object.keys(SPR).filter(k => !big(k)).length, ldTry = {};
 function loadImg(k) { const m = new Image(); m.ok = false; IMG[k] = m; const good = () => { if (m.ok || !m.naturalWidth) return; m.ok = true; if (!big(k)) ldN++; }; m.onload = good; m.onerror = () => redo(k, m); m.src = SPR[k][0]; }
 function redo(k, m) { if (IMG[k] !== m) return; if (m.ok) { m.ok = false; if (!big(k)) ldN--; } const n = ldTry[k] = (ldTry[k] || 0) + 1; if (n <= 6) setTimeout(() => { if (IMG[k] === m) loadImg(k); }, 400 * n); }
 for (const k in SPR) if (!big(k)) loadImg(k);
 // 自己种族的大图；网站版的升级图另外放 art/种族.js，选了才下载（没下载到就先用原图）
-function raceArt(r) { for (const k in SPR) if (big(k) && !/_[pt]$/.test(k) && k.startsWith(r + '_') && !IMG[k]) loadImg(k); const A = window.ART; if (!A || !A[r] || SPR[r + '_store_2']) return; const s = document.createElement('script'); s.src = 'art/' + r + '.js?v=' + A[r]; s.onload = () => raceArt(r); s.onerror = () => { s.remove(); setTimeout(() => raceArt(r), 4000); }; document.head.appendChild(s); }
+function raceArt(r) { for (const k in SPR) if (big(k) && !/_([pt]|g[1-5])$/.test(k) && k.startsWith(r + '_') && !IMG[k]) loadImg(k); const A = window.ART; if (!A || !A[r] || SPR[r + '_store_2']) return; const s = document.createElement('script'); s.src = 'art/' + r + '.js?v=' + A[r]; s.onload = () => raceArt(r); s.onerror = () => { s.remove(); setTimeout(() => raceArt(r), 4000); }; document.head.appendChild(s); }
 const draw = (c, k, ...a) => { const m = IMG[k]; if (!m || !m.ok) return false; try { c.drawImage(m, ...a); return true; } catch (e) { redo(k, m); return false; } };
 /*SOUND*/
 const { RES, RES_N, UK, CLS_N, BEATS, RACE, RID, MERC, B, F, N } = G, UALL = [...UK, 'm'];
@@ -387,7 +387,7 @@ function frame(now) {
     if (!paused && !FR && !document.hidden) { acc += dt * speed; const lim = 5; let n = 0; while (acc >= .5 && n++ < 40) { const d = Math.min(lim, acc); G.step(W, d); acc -= d; } }
     if (W.reports[0] && W.reports[0].id > lastRep) { const L = W.reports.filter(q => q.id > lastRep).reverse(); lastRep = W.reports[0].id;
       for (const q of L) { if (q.k !== 'battle') { play('found', .8); toast(q.k === 'scout' ? '侦察完成，看战报' : q.msg); } else if (q.mine || q.to.k === 'city' || G.sum(q.ud || {})) fightQ.push(q); else { play('horn', .6, 1, 3); toast(q.win ? q.name + '，被工事挡下' : q.name + '。没有守军，被占领了'); } } if (fightQ.length > 4) fightQ = fightQ.slice(-4); }
-    if (me.newG) { const d = G.GEN[me.race][me.newG - 1]; toast('新武将加入：' + d.n + '，' + d.dt); play('found', .8); me.newG = 0; }
+    if (me.newG) { const d = G.GEN[me.race][me.newG - 1]; const gi = me.newG - 1; me.newG = 0; play('win', .6); if (sheetFn || FR) toast('新武将加入：' + d.n + '，' + d.dt); else open_(() => `<div class="gj"><div class="sm ac">新武将加入</div>${genPic(gi)}<h2>${d.n}</h2><p class="dim">${d.d}</p><p class="gk">${d.dt}</p></div><button class="go wide" ${on('gj', close)}>好</button>`); }
     if (me.evoU) { toast(uName(me.race, me.evoU) + ' 强化到 5 级，可以选进化了'); play('found', .8); me.evoU = null; }
     if (fightQ.length && !FR) fight(fightQ.shift());
     if ((W.evn || 0) > lastEv) { for (const e of W.ev || []) if (e.id > lastEv) marks.push({ ...e, at: now }); lastEv = W.evn; }
