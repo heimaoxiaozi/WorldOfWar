@@ -14,6 +14,7 @@ if O!=S:                                          # 网站版：各族升级图�
     G={}
     for k in list(T):
         if re.search(r'_[23]$',k):G.setdefault(k.split('_')[0],{})[k]=T.pop(k)
+        elif re.search(r'_[shbx]_[pt]$',k):G.setdefault(k.split('_')[0]+'_ev',{})[k]=T.pop(k)   # 进化兵：看到才下载
     os.makedirs(os.path.join(O,'art'),exist_ok=True);A={}
     for r,d in G.items():
         x='Object.assign(SPR,'+json.dumps(d)+');';A[r]=H(x);open(os.path.join(O,'art',r+'.js'),'w').write(x)
