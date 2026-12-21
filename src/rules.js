@@ -359,8 +359,9 @@ function think(w, c) {
   // 强化：先强化最常用的兵，有余钱才做；5 级就进化
   for (const k of UK) if (trOf(c, k).lv >= 5 && !evOf(c, k)) evolve(w, c, k, rnd() < .5 ? 'p' : 't');
   if (!c.jobU && c.lv.bar > 1) { const k = ['s', 'h', 'b'].sort((a, b) => trOf(c, a).lv - trOf(c, b).lv || LIKE[c.race]['shb'.indexOf(b)] - LIKE[c.race]['shb'.indexOf(a)])[0], m = trCost(c, trOf(c, k).lv + 1), sv = goal ? cost(goal, c.lv[goal] + 1, c) : [0, 0, 0, 0]; if (RES.every((z, j) => c.res[z] - m[j] >= (c.lv.hall < HALL_MAX ? sv[j] * .5 : 0))) trUp(w, c, k); }
-  // 练兵
-  const have = allUnits(w, c), hs = sum(have), room = RACE[c.race].fuel ? Math.floor((r.i - r.burn * .8) / 3.3 / RACE[c.race].fuel / (has(c, 'm_iron') ? .6 : 1) * .95) : Math.floor((r.net - r.g * .08) / RACE[c.race].eat / 3.3), saving = goal ? cost(goal, c.lv[goal] + 1, c) : [0, 0, 0, 0], calm = c.lv.hall >= HALL_MAX ? .05 : c.lv.hall >= 9 ? .4 : hs < 14 * eff(c) ? .75 : 1;
+  // 练兵：越难越舍得把资源拿去练兵（轻松 0、普通 1、困难 2）
+  const hd = !w.ez || w.ez > .8 ? w.ez > 1 ? 2 : 1 : 0;
+  const have = allUnits(w, c), hs = sum(have), room = RACE[c.race].fuel ? Math.floor((r.i - r.burn * .8) / 3.3 / RACE[c.race].fuel / (has(c, 'm_iron') ? .6 : 1) * .95) : Math.floor((r.net - r.g * .08) / RACE[c.race].eat / 3.3), saving = goal ? cost(goal, c.lv[goal] + 1, c) : [0, 0, 0, 0], calm = c.lv.hall >= HALL_MAX ? .05 : c.lv.hall >= 9 ? .4 : hs < [14, 26, 40][hd] * eff(c) ? [.75, .3, .15][hd] : [1, .8, .6][hd];
   const k = pick(c, have); const budget = n => unitCost(c, k).every((v, j) => c.res[RES[j]] - v * n >= saving[j] * calm);
   if (room > 0) { if (c.race === 'bug' && c.eggs >= 8) { let n = Math.min(Math.floor(c.eggs), room); while (n > 0 && !budget(n)) n = Math.floor(n * .7); if (n > 0) hatch(w, c, k, n); }
     if (c.race === 'human' && c.lv.spec && !c.train && (have.m || 0) < mercCap(c)) { let n = Math.min(25, mercCap(c) - (have.m || 0), room); if (n > 0 && c.lv.hall > 1 && unitCost(c, 'm').every((v, j) => c.res[RES[j]] - v * n >= saving[j] * calm)) train(w, c, 'm', n); }
