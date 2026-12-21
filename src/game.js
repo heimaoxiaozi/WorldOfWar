@@ -330,7 +330,7 @@ const fit = (k, w) => w * SPR[k][2] / SPR[k][1];
 let ground = null, gkey = '';
 const SC = { hall: [195, 286, 160], store: [78, 268, 92], bar: [316, 268, 106], mkt: [70, 360, 90], spec: [324, 364, 106], g: [56, 466, 84], i: [334, 468, 90], w: [102, 586, 92], c: [288, 586, 86], wall: [192, 702, 118] };
 // 东区：b0–b3 建筑空地，f0–f3 自由地
-const EC = { b0: [648, 260, 100], b1: [768, 260, 96], b2: [576, 364, 100], b3: [830, 360, 96], f0: [566, 468, 88], f1: [844, 466, 86], f2: [612, 586, 88], f3: [798, 586, 88] };
+const EC = { b0: [648, 260, 100], b1: [768, 260, 96], b2: [576, 364, 100], b3: [830, 360, 96], b4: [566, 468, 96], b5: [844, 466, 96], f0: [612, 574, 82], f1: [798, 574, 82], f2: [634, 668, 78], f3: [776, 668, 78] };
 // 地面图盖住逻辑范围 x -60~450、y -40~867；窗口更宽时左右镜像接着铺
 function cityGround(k) { const c = document.createElement('canvas'); c.width = (cw + PANX * k[2]) * dpr; c.height = ch * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); g.fillStyle = TH[me.race][0]; g.fillRect(0, 0, cw + PANX * k[2], ch); const [ox, oy, s] = k; g.translate(ox, oy); g.scale(s, s); g.imageSmoothingQuality = 'high'; const GH = 510 * SPR[me.race + '_gnd'][2] / 900;
   for (const m of [0, -1, 1, 2]) { g.save(); g.translate(m < 0 ? -60 : m === 2 ? 960 : m ? 960 : -60, -40); g.scale(m && m !== 2 ? -1 : 1, 1); draw(g, me.race + '_gnd', 0, 0, 510, GH); g.restore(); }

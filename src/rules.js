@@ -61,8 +61,8 @@ const B = {
   mkt: { d: '用多的资源换缺的，等级越高越划算', c: [80, 90, 80, 60], k: 1.5, t: 45, tk: 1.5, max: 15 },
   spec: { d: '', c: [110, 120, 100, 110], k: 1.5, t: 60, tk: 1.55, max: 15 },
 };
-// —— 东区建筑 ——  4 块空地选 6 种；主城 2、4、7、10 级各开一块
-const NB = ['cou', 'hos', 'tac', 'tow', 'vau', 'alt'], NB_AT = [2, 4, 7, 10], FREE_AT = [3, 5, 7, 9];
+// —— 东区建筑 ——  6 种都能盖；主城 2、4、6、8、10、12 级各开一块空地
+const NB = ['cou', 'hos', 'tac', 'tow', 'vau', 'alt'], NB_AT = [2, 4, 6, 8, 10, 12], FREE_AT = [3, 5, 7, 9];
 const NB_N = {"human": "议事厅 医馆 战术营 哨塔 密窖 祭坛", "bug": "群议巢 疗巢 猎阵巢 触须塔 藏蜜窖 虫鸣坛", "demon": "魔议厅 血池 战阵场 骨哨塔 魂库 唤魔坛", "elf": "长老树 愈泉 林演场 望林塔 根窖 月祭坛", "yao": "聚义厅 药庐 演武台 望云楼 藏宝洞 山神坛", "mech": "指挥室 维修库 战术终端 雷达塔 保险库 能量核心"};
 for (const r in RACE) (NB_N[r] || NB_N.human).split(' ').forEach((n, i) => RACE[r].b[NB[i]] = n);
 Object.assign(B, {
@@ -298,8 +298,9 @@ const altWait = c => Math.round((8 - .25 * lvOf(c, 'alt')) * 3600), altCost = (w
 function altWhy(w, c) { if (!lvOf(c, 'alt')) return '先建' + RACE[c.race].b.alt; if (c.altT > w.t) return '还要等'; return RES.some(r => c.res[r] < altCost(w, c)) ? '资源不够' : null; }
 function altCast(w, c, k) { const y = altWhy(w, c); if (y) return y; const m = altCost(w, c), v = avgRate(w, c) * 1.5; RES.forEach(r => c.res[r] -= m); c.altT = w.t + altWait(c); if (k === 'crop') RES.forEach(r => c.res[r] = Math.max(c.res[r], Math.min(cap(c), c.res[r] + v))); else c.buf = { k, end: w.t + ALT[k].t }; return null; }
 function stepNb(w) { for (const c of w.cities) { if (!c.nb || c.lv.alt == null) fixNb(c); if (c.mis && c.mis.length) for (const m of c.mis.slice()) if (m.end <= w.t) { c.mis.splice(c.mis.indexOf(m), 1); misEnd(w, c, m); } if (c.heal) { const q = c.heal; while (q.left && q.next <= w.t) { q.left--; c.u[q.k] = (c.u[q.k] || 0) + 1; q.next += q.per; } if (!q.left) c.heal = null; } c.fast = (buffOn(w, c, 'wind') ? 1.4 : 1) * (tacOf(c, 'a').spd || 1); c.drum = buffOn(w, c, 'war') ? 1 : 0; } }
-// 电脑：按种族选 4 种；自由地补最缺的
+// 电脑：按种族喜好先后盖；自由地补最缺的
 const NB_LIKE = { human: ['cou', 'hos', 'tac', 'alt'], bug: ['hos', 'cou', 'tac', 'vau'], demon: ['tac', 'alt', 'cou', 'hos'], elf: ['tow', 'hos', 'alt', 'cou'], yao: ['cou', 'tac', 'alt', 'tow'], mech: ['hos', 'vau', 'tac', 'cou'] };
+for (const r in NB_LIKE) for (const k of NB) if (!NB_LIKE[r].includes(k)) NB_LIKE[r].push(k);
 function thinkNb(w, c, r, rnd) { if (!c.nb) fixNb(c); for (let i = 0; i < freeCap(c); i++) if (!c.free[i]) { const k = i === 0 ? { bug: 'g', mech: 'i' }[c.race] || 'g' : RES.slice().sort((a, b) => (a === 'g' ? r.net : r[a]) - (b === 'g' ? r.net : r[b]))[0]; plant(w, c, i, k); break; }
   if (lvOf(c, 'tac')) { const a = rnd() < .5 ? 'fierce' : 'steady'; if (!c.tk || !c.tk.a) tacSet(w, c, 'a', a); if (!c.tk || !c.tk.d) tacSet(w, c, 'd', rnd() < .6 ? 'hold' : 'ambush'); }
   if (lvOf(c, 'cou') && c.gens.filter(g => !g.busy && g.hurt <= w.t).length >= 3 && (c.mis || []).length < misCap(c)) { const g = c.gens.map((q, i) => i).filter(i => !c.gens[i].busy && c.gens[i].hurt <= w.t).pop(); misGo(w, c, g, rnd() < .6 ? 'loot' : 'drill'); }
