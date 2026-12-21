@@ -34,7 +34,7 @@ const did = (why, ok) => { if (why) { toast(why); play('err'); } else if (ok) { 
 const costHtml = (c, have) => '<div class="cost">' + RES.map((k, j) => `<span class="${have && have[k] < c[j] ? 'bad' : ''}">${ric(k, 20)}<b class="num">${f(c[j])}</b></span>`).join('') + '</div>';
 
 // —— 存档 ——
-function save() { if (!W) return; try { localStorage.setItem(KEY, JSON.stringify({ W, at: Date.now(), speed, tut, paused })); } catch (e) {} }
+let noSave = 0; function save() { if (!W) return; try { localStorage.setItem(KEY, JSON.stringify({ W, at: Date.now(), speed, tut, paused })); } catch (e) { if (!noSave) { noSave = 1; toast('存不了档：浏览器空间不够，或正在用无痕模式'); } } }
 function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.W && d.W.v === G.VER) return d; } catch (e) {} return null; }
 const pack = () => JSON.stringify({ game: 'six-race', W, at: Date.now(), speed, tut, paused });
 function unpack(s) {   // 只收认得的存档；去掉尖括号引号，再试跑一步，坏档进不来
@@ -67,7 +67,7 @@ let tut = 0;
 const TUT = [
   { t: () => '升级' + G.fName(me.race, 'g'), get d() { return '点城里的' + G.fName(me.race, 'g') + (me.race === 'mech' ? '，粮食用来造兵和建造' : '，粮食用来养兵'); }, ok: () => me.lv.g > 1 || me.jobF, go: () => bld('g') },
   { t: () => '建造' + RACE[me.race].b.bar, d: '有了它才能练兵', ok: () => me.lv.bar || (me.jobB && me.jobB.k === 'bar'), go: () => bld('bar') },
-  { t: () => '练 10 名' + RACE[me.race].u.s, d: '枪兵克骑兵，骑兵克弓兵，弓兵克枪兵', ok: () => me.train || me.u.s > 16, go: () => go('army') },
+  { t: () => '练 10 名' + RACE[me.race].u.s, d: '枪兵克骑兵，骑兵克弓兵，弓兵克枪兵', ok: () => me.train || me.u.s > G.startU(me.race).s + 4, go: () => go('army') },
   { t: () => '打一座强盗营地', d: '去地图点营地，先看它有什么兵，再派克制的兵', ok: () => me.st.win > 0 || G.out(W, 0).length, go: () => { go('map'); near('camp'); } },
   { t: () => '占领一个资源点', d: '占到后每小时多拿资源', ok: () => G.owned(W, 0).length, go: () => { go('map'); near('node'); } },
   { t: () => RACE[me.race].b.hall + '升到 5 级', get d() { return '点' + RACE[me.race].b.hall + '升级。到 5 级，地盘会从' + G.stageN(me, 0) + '成长为' + G.stageN(me, 1); }, ok: () => me.lv.hall >= 5, go: () => bld('hall') },
@@ -115,7 +115,7 @@ function ui() {
   { const o = W.cities.find(o => G.wishOf(W, o) && !o.wish.acc); if (o) al.push(`<button data-ws="${o.id}" class="pka">${esc(o.name)}有事相求，${dur(o.wish.t + G.ASK_T - W.t)} 内回答</button>`); }
   if (W.ally && W.ally.sh) al.unshift(`<button data-sh="1">${esc(W.cities[W.ally.c].name)}在动摇，${dur(W.ally.sh - W.t)} 后可能背叛你</button>`);
   if (coAsk()) al.unshift(`<button data-co="1" class="pka">${esc(W.cities[W.co.o].name)}快守满古王座了，各家想跟你联手</button>`); { const o = G.coOn(W); if (o === 0) al.unshift('<button data-rl="1">你快守满古王座了，其他各家正联手打你</button>'); }
-  { const e = $('ew'), s = cw / (cityFit()[0] || 1) < 700 && tab === 'city'; e.hidden = !s; const east = pan > PANX / 2, n = me.nb ? G.nbCap(me) - G.nbUsed(me).length + G.freeCap(me) - me.free.filter(Boolean).length : 0; e.className = east ? 'l' : ''; setH(e, east ? '‹ 回去' : '东区 ›' + (n > 0 ? '<i></i>' : '')); }
+  { const e = $('ew'), s = cw / (cityFit()[0] || 1) < 700 && tab === 'city'; e.hidden = !s; const east = pan > PANX / 2, n = me.nb ? G.nbCap(me) - G.nbUsed(me).length + G.freeCap(me) - me.free.filter(Boolean).length : 0; e.className = east ? 'l' : ''; setH(e, east ? '<b>‹</b>' + [...own('主城')].join('<br>') : '东区 ›' + (n > 0 ? '<i></i>' : '')); }
   $('alert').className = tab === 'map' ? 'm' : ''; setH($('alert'), tab === 'city' || tab === 'map' ? al.join('') : '');
   while (tut < TUT.length && TUT[tut].ok()) tut++;
   const q = TUT[tut], h = tab === 'city' ? (q ? `<div class="qb"><button class="qt" id="td"><i>任务</i>${q.t()}</button><button class="go" id="tq">前往</button></div>` : '')
@@ -339,7 +339,7 @@ const EC = { b0: [592, 270, 98], b1: [823, 270, 98], b2: [580, 356, 98], b3: [83
 function cityGround(k) { const c = document.createElement('canvas'); c.width = (cw + PANX * k[2]) * dpr; c.height = ch * dpr; const g = c.getContext('2d'); g.scale(dpr, dpr); g.fillStyle = TH[me.race][0]; g.fillRect(0, 0, cw + PANX * k[2], ch); const [ox, oy, s] = k; g.translate(ox, oy); g.scale(s, s); g.imageSmoothingQuality = 'high'; const GH = 510 * SPR[me.race + '_gnd'][2] / 900;
   for (const m of [0, -1, 1, 2]) { g.save(); g.translate(m < 0 ? -60 : m === 2 ? 960 : m ? 960 : -60, -40); g.scale(m && m !== 2 ? -1 : 1, 1); draw(g, me.race + '_gnd', 0, 0, 510, GH); g.restore(); }
   { const k2 = me.race + '_gnd2', im = IMG[k2]; if (im && im.ok) { const w = 900, h = 1600, t = document.createElement('canvas'); t.width = w; t.height = h; const q = t.getContext('2d'); draw(q, k2, 0, 0, w, h); g.save(); g.translate(960, -40); g.scale(-1, 1); g.translate(-510, 0); g.drawImage(t, 0, 0, 510, GH); g.restore(); q.globalCompositeOperation = 'destination-in'; const a = q.createLinearGradient(0, 0, 150, 0); a.addColorStop(0, 'rgba(0,0,0,0)'); a.addColorStop(1, '#000'); q.fillStyle = a; q.fillRect(0, 0, w, h); g.drawImage(t, 450, -40, 510, GH); } }   // 东区自己的地面，左边淡入接主城区
-  for (const [k2, [x, y]] of [...Object.entries(SC), ...Object.entries(EC)]) { const r = k2 === 'hall' ? 88 : k2 === 'wall' ? 118 : 50; g.save(); g.translate(x + (k2 === 'wall' ? 0 : r * .14), y - (k2 === 'wall' ? 4 : 9)); g.scale(r, r * (k2 === 'wall' ? .16 : .34)); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(18,12,8,.5)'); q.addColorStop(.6, 'rgba(18,12,8,.28)'); q.addColorStop(1, 'rgba(18,12,8,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); }
+  for (const [k2, [x, y]] of [...Object.entries(SC), ...Object.entries(EC)]) { if (EC[k2] && (IMG[me.race + '_gnd2'] || {}).ok) continue; const r = k2 === 'hall' ? 88 : k2 === 'wall' ? 118 : 50; g.save(); g.translate(x + (k2 === 'wall' ? 0 : r * .14), y - (k2 === 'wall' ? 4 : 9)); g.scale(r, r * (k2 === 'wall' ? .16 : .34)); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(18,12,8,.5)'); q.addColorStop(.6, 'rgba(18,12,8,.28)'); q.addColorStop(1, 'rgba(18,12,8,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); }
   return c; }
 // 城市左右可以拖：pan 0 是主城区，PANX 是东区（地面左右镜像，空地刚好对上）
 const PANX = 510; let pan = 0, panTo = null;
