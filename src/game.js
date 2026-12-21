@@ -82,7 +82,7 @@ $('res').onclick = () => open_(() => { const r = G.rates(W, me), K = G.cap(me); 
 let sig = '';
 function ui() {
   if (!W) return; const r = G.rates(W, me), K = G.cap(me);
-  $('res').innerHTML = RES.map(k => `<span>${ric(k)}<b class="num ${k === 'g' && r.net < 0 ? 'bad' : me.res[k] >= K * .9 ? 'ac' : ''}">${f(me.res[k])}</b>${me.res[k] >= K ? '<i>已满</i>' : ''}</span>`).join('');
+  $('res').innerHTML = RES.map(k => { const v = me.res[k], full = v >= K; return `<span class="${full ? 'fu' : ''}"><i class="fl"><i style="width:${Math.min(100, v / K * 100)}%;background:${RI[k][0]}"></i></i>${ric(k)}<b class="num ${k === 'g' && r.net < 0 ? 'bad' : v >= K * .9 ? 'ac' : ''}">${f(v)}</b><small class="num">${full ? '已满' : '还差 ' + f(Math.ceil(K - v))}</small></span>`; }).join('');
   me.name = '我的' + G.stageN(me); { const b = document.querySelector('#nav [data-n=city]'), n = me.race === 'human' ? '主城' : RACE[me.race].b.hall; if (b && b._n !== n) { b._n = n; b.childNodes[1].nodeValue = n; } } $('cname').textContent = RACE[me.race].n + '·' + G.stageN(me); $('cinfo').textContent = '第 ' + (1 + Math.floor(W.t / 86400)) + ' 天 ' + String(Math.floor(W.t / 3600) % 24).padStart(2, '0') + ':' + String(Math.floor(W.t / 60) % 60).padStart(2, '0');
   if (me.lv.hall > hallSeen) { for (const v of [2, 3]) if (hallSeen < SP_LV[v] && me.lv.hall >= SP_LV[v]) setTimeout(() => toast('可以用 ' + v + '× 速度了，点右上角'), 2100); hallSeen = me.lv.hall; }
   $('spd').textContent = paused ? '已暂停' : speed + '×';
