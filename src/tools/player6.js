@@ -1,0 +1,1 @@
+const G=require('../rules.js');G.ACTIVE=['human','bug','demon','elf','yao','mech'];for(const ez of [.55,.75]){const o={};for(const r of G.ACTIVE)for(let s=1;s<=6;s++){const w=G.newWorld(s*991+r.length*7,r);w.ez=ez;while(!w.over&&w.t<24*3600){for(let j=0;j<18;j++)G.step(w,10);G.think(w,w.cities[0])}o[r]=(o[r]||0)+(w.over&&w.over.o===0?1:0)}console.log(ez,JSON.stringify(o))}
