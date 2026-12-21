@@ -177,9 +177,9 @@ function drawCity(now) {
     if (k === 'spec' && me.race === 'bug' && me.eggs >= 5) tag(X, '卵 ' + Math.floor(me.eggs), x, y - h - 4, '#1a1410', '#b6d94a'); }
   let q = 0; for (const u of UK) { const n = (me.u[u] || 0) > 0 ? 1 : 0; for (let i = 0; i < n; i++, q++) { unit(X, me.race + '_' + u, 150 + q * 30, 330 + (q % 2) * 7, u === 'x' ? 42 : u === 'h' ? 43 : 38, false, 'idle', now, q); } }
   lbs.forEach(a => tag(X, ...a));
-  if (me.evo) { me.evo = 0; flash = now; } if (now - flash < 1600) { X.fillStyle = `rgba(255,232,180,${.75 * (1 - (now - flash) / 1600)})`; X.fillRect(-100, -100, 700, 900); X.fillStyle = '#231a12'; X.font = '900 34px "Noto Serif SC",serif'; X.textAlign = 'center'; X.fillText('成长为' + G.STAGE_N[st], 195, 180); }
+  if (me.evo) { me.evo = 0; flash = grow = now; } if (now - flash < 1600) { X.fillStyle = `rgba(255,232,180,${.75 * (1 - (now - flash) / 1600)})`; X.fillRect(-100, -100, 700, 900); if (grow === flash) { X.fillStyle = '#231a12'; X.font = '900 34px "Noto Serif SC",serif'; X.textAlign = 'center'; X.fillText('成长为' + G.STAGE_N[st], 195, 180); } }
 }
-let hits = [], flash = -1e9;
+let hits = [], flash = -1e9, grow = 0;
 
 // 大地图：斜视菱形格
 const iso = (x, y) => [(x - y) * cam.z, (x + y) * cam.z * .55], sc = (x, y) => { const [a, b] = iso(x, y), [p, q] = iso(cam.x, cam.y); return [a - p + cw / 2, b - q + ch * .47]; };
@@ -246,5 +246,15 @@ addEventListener('visibilitychange', () => { if (document.hidden) save(); else {
 cv.addEventListener('contextrestored', () => { ground = null; pat = null; });   // 手机切回来时重画
 size(); const boot = async d => { const t0 = Date.now(), L = $('ld'); while (ldN < ldAll && Date.now() - t0 < 12000) { L.firstChild.textContent = '载入中 ' + Math.floor(ldN / ldAll * 100) + '%'; await new Promise(r => setTimeout(r, 60)); } L.remove(); if (d && d.W) { begin(d); go('city'); } else { hsave = load(); pick(); } requestAnimationFrame(loop); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => W ? { W, at: Date.now(), speed, tut } : {}); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-window.DBG = { cam, fight, choose, HM, get W() { return W; }, go, bld, siteSheet, setup, G };
+// —— 新版本提醒 ——  版本号由 build.py 写进来；线上 version.json 不同就弹窗
+const BUILD = '__BUILD__'; let upLater = 0;
+async function checkUp() {
+  if (!/^https?:$/.test(location.protocol) || document.hidden || Date.now() < upLater || FR || sheetFn) return;
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const v = await r.json(); if (!v || !v.v || v.v === BUILD || FR || sheetFn) return;
+    upLater = Date.now() + 15 * 60e3; const lost = W && v.save !== G.VER;
+    open_(() => `<h2>有新版本</h2>${v.note ? `<p>${esc(v.note)}</p>` : ''}<p class="sm ${lost ? 'bad' : 'dim'}">${lost ? '这次更新后，现在这局不能继续，要重新开局。想玩完这局可以选「稍后」。' : W ? '进度会自动保存，刷新后接着玩。' : '刷新后就是最新版。'}</p><button class="go" style="width:100%" ${on('upg', () => { save(); location.replace(location.pathname + '?v=' + encodeURIComponent(v.v)); })}>立即刷新</button><button style="width:100%;margin-top:8px" ${on('upl', close)}>稍后</button>`);
+  } catch (e) {}
+}
+setInterval(checkUp, 3 * 60e3); setTimeout(checkUp, 4000); addEventListener('visibilitychange', () => setTimeout(checkUp, 600));
+window.DBG = { checkUp, cam, fight, choose, HM, get W() { return W; }, go, bld, siteSheet, setup, G };
 }
