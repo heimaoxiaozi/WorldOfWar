@@ -17,7 +17,7 @@ if O!=S:                                          # 网站版：各族升级图�
         if re.match(r'(boss|prop|gw)_',k):G.setdefault('region',{})[k]=T.pop(k);continue        # 地形：大地图才下载
         if re.match(r'(beast|ev|evt)_',k):G.setdefault('event',{})[k]=T.pop(k);continue      # 事件图：有事件才下载
         if re.search(r'_[gG][1-5]$',k):G.setdefault(k.split('_')[0]+'_gen',{})[k]=T.pop(k)   # 武将头像和全身
-        elif re.search(r'_(cou|hos|tac|tow|vau|alt)(_[23])?$',k):G.setdefault(k.split('_')[0],{})[k]=T.pop(k)   # 东区建筑
+        elif re.search(r'_(cou|hos|tac|tow|vau|alt)(_[23])?$|_gnd2$',k):G.setdefault(k.split('_')[0],{})[k]=T.pop(k)   # 东区建筑
         elif re.search(r'_[23]$',k):G.setdefault(k.split('_')[0],{})[k]=T.pop(k)
         elif re.search(r'_[shbx]_[pt]$',k):G.setdefault(k.split('_')[0]+'_ev',{})[k]=T.pop(k)   # 进化兵：看到才下载
     os.makedirs(os.path.join(O,'art'),exist_ok=True);A={}
