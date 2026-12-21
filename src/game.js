@@ -169,7 +169,11 @@ function unit(c, k, x, y, h, flip, mode = 'idle', now = 0, ph = 0) { const s = S
   if (paint) { c.save(); c.translate(x + dx * .6, y - h * .035); c.globalAlpha *= .34; c.transform(d, 0, -.62, .3, 0, 0); c.drawImage(shd(k), -w / 2, -h * .97, w, h); c.restore(); }
   c.save(); c.translate(x + dx, y - lift); c.scale(d, 1); c.rotate(rot); c.scale(2 - sy, sy); draw(c, k, -w / 2, -h, w, h); c.restore(); }
 const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return v - Math.floor(v); };
-function tag(c, s, x, y, col = '#efe6d6', bg = 'rgba(16,12,10,.82)', fs = 13) { c.font = `700 ${fs}px "Noto Sans SC",sans-serif`; const w = c.measureText(s).width + 12; c.fillStyle = bg; c.fillRect(x - w / 2, y - fs + 1, w, fs + 7); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y - fs * .5 + 5); }
+// 名字：深色描边；末尾的等级放进金色圆牌。给了 bg 才画底色
+function tag(c, s, x, y, col = '#efe6d6', bg, fs = 13) {
+  if (!bg) { const m = /^(.+?) (\d+)$/.exec(s), cy = y - fs * .5 + 5, t = m ? m[1] : s; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.font = `700 ${fs}px "Noto Sans SC",sans-serif`; const w = m ? c.measureText(t).width : 0, tx = m ? x - 10 : x; c.lineWidth = 3.5; c.strokeStyle = 'rgba(14,10,8,.88)'; c.strokeText(t, tx, cy); c.fillStyle = col; c.fillText(t, tx, cy);
+    if (m) { const bx = tx + w / 2 + 12; c.fillStyle = '#d9a441'; c.strokeStyle = '#1a120c'; c.lineWidth = 1.5; c.beginPath(); c.arc(bx, cy - .5, 8.5, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#231404'; c.font = `700 ${fs - 2}px "Noto Sans SC",sans-serif`; c.fillText(m[2], bx, cy); } return; }
+  c.font = `700 ${fs}px "Noto Sans SC",sans-serif`; const w = c.measureText(s).width + 12; c.fillStyle = bg; c.fillRect(x - w / 2, y - fs + 1, w, fs + 7); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y - fs * .5 + 5); }
 
 let pat = null; const texOn = (g, sc, x, y, a) => { if (!IMG.tex.ok) return; pat = pat || g.createPattern(IMG.tex, 'repeat'); pat.setTransform(new DOMMatrix([sc, 0, 0, sc, x, y])); g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; g.fillStyle = pat; g.fill(); g.restore(); };
 const fit = (k, w) => w * SPR[k][2] / SPR[k][1];
