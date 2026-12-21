@@ -209,10 +209,19 @@ function size() { dpr = Math.min(2, devicePixelRatio || 1); const r = $('stage')
 const put = (c, k, x, y, h, flip) => { const s = SPR[k], m = IMG[k]; if (!s || !m.ok) return 0; const w = h * s[1] / s[2]; if (flip) { c.save(); c.translate(x, 0); c.scale(-1, 1); draw(c, k, -w / 2, y - h, w, h); c.restore(); } else draw(c, k, x - w / 2, y - h, w, h); return w; };
 // 手绘士兵：地上投影 + 待机呼吸 / 行军颠动 / 出击前倾
 const SHD = {}; const shd = k => { if (SHD[k]) return SHD[k]; const m = IMG[k], c = document.createElement('canvas'); c.width = m.width >> 1; c.height = m.height >> 1; const g = c.getContext('2d'); g.drawImage(m, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#08060a'; g.fillRect(0, 0, c.width, c.height); return SHD[k] = c; };
-function unit(c, k, x, y, h, flip, mode = 'idle', now = 0, ph = 0) { const s = SPR[k], m = IMG[k]; if (!s || !m.ok) return; const paint = s[3], w = h * s[1] / s[2], mach = k === 'human_x', d = flip ? -1 : 1; let lift = 0, rot = 0, sy = 1, dx = 0;
-  if (!still) { if (mode === 'walk') { const p = now / 150 + ph; lift = Math.abs(Math.sin(p)) * h * (mach ? .012 : .055); rot = mach ? Math.sin(p * 2.3) * .012 : .045 + Math.sin(p) * .035; } else if (mode === 'hit') { const p = (now / 520 + ph) % 1, e = p < .22 ? -p / .22 * .35 : p < .4 ? -.35 + (p - .22) / .18 * 1.35 : 1 - (p - .4) / .6; dx = e * h * (mach ? -.03 : .13) * d; rot = e * (mach ? -.05 : .1); } else if (paint && !mach) { sy = 1 + Math.sin(now / 620 + ph * 1.7) * .013; } }
+// 走路：同一张图切出两条腿，前后交替摆动、抬脚（每种兵先画好 8 格，之后直接用）；会飞的只滑行
+const FLY = /(demon_b|mech_b|bug_sc|demon_sc|yao_sc|mech_sc)$/, WLK = {}; function walkSheet(k) {
+  if (WLK[k]) return WLK[k]; const m = IMG[k], H = Math.min(220, m.naturalHeight || m.height), s = H / (m.naturalHeight || m.height), W2 = Math.round((m.naturalWidth || m.width) * s), src = document.createElement('canvas'); src.width = W2; src.height = H; const sg2 = src.getContext('2d'); sg2.drawImage(m, 0, 0, W2, H);
+  const leg = /_(s|sc)$/.test(k) && !k.includes('human_sc') || /(human_b|elf_b|elf_x)$/.test(k), hip = Math.round(H * (leg ? .6 : .66)), n = H - hip, amp = H * (leg ? .075 : .06), pad = Math.ceil(amp) + 2; let cx = W2 / 2; try { const d = sg2.getImageData(0, Math.round(H * .84), W2, Math.round(H * .15)).data; let a = 0, b = 0; for (let i = 3, p = 0; i < d.length; i += 4, p++) if (d[i] > 90) { a += p % W2; b++; } if (b) cx = a / b; } catch (e) {}
+  const F = 8, cv2 = document.createElement('canvas'); cv2.width = (W2 + pad * 2) * F; cv2.height = H; const q = cv2.getContext('2d'); cx = Math.round(cx);
+  for (let f = 0; f < F; f++) { const ox = f * (W2 + pad * 2) + pad, p = f / F * Math.PI * 2; q.save(); q.beginPath(); q.rect(ox - pad, 0, W2 + pad * 2, H); q.clip();
+    for (const side of [0, 1]) { const w = side ? Math.sin(p) : -Math.sin(p), up = Math.max(0, side ? Math.cos(p) : -Math.cos(p)) * H * (leg ? .045 : .035), x0 = side ? cx : 0, x1 = side ? W2 : cx, st = 3; for (let y = 0; y < n; y += st) { const z = y / n, dx = w * amp * Math.pow(z, 1.25), h2 = Math.min(st, n - y); q.drawImage(src, x0, hip + y, x1 - x0, h2, ox + x0 + dx, hip + y - up * z, x1 - x0, h2 + .8); } }
+    q.drawImage(src, 0, 0, W2, hip + 1, ox, 0, W2, hip + 1); q.restore(); }
+  return WLK[k] = { c: cv2, fw: W2 + pad * 2, H, k: (W2 + pad * 2) / W2, F }; }
+function unit(c, k, x, y, h, flip, mode = 'idle', now = 0, ph = 0) { const s = SPR[k], m = IMG[k]; if (!s || !m.ok) return; const paint = s[3], w = h * s[1] / s[2], mach = k === 'human_x', d = flip ? -1 : 1; let lift = 0, rot = 0, sy = 1, dx = 0, ws = null;
+  if (!still) { if (mode === 'walk') { const p = now / 150 + ph; if (mach) { lift = Math.abs(Math.sin(p)) * h * .012; rot = Math.sin(p * 2.3) * .012; } else if (FLY.test(k)) { lift = h * .05 + Math.sin(now / 420 + ph) * h * .03; rot = .05; } else { ws = walkSheet(k); lift = Math.abs(Math.sin(now / (k.endsWith('_h') ? 105 : 150) + ph)) * h * .012; rot = .025; } } else if (mode === 'hit') { const p = (now / 520 + ph) % 1, e = p < .22 ? -p / .22 * .35 : p < .4 ? -.35 + (p - .22) / .18 * 1.35 : 1 - (p - .4) / .6; dx = e * h * (mach ? -.03 : .13) * d; rot = e * (mach ? -.05 : .1); } else if (paint && !mach) { sy = 1 + Math.sin(now / 620 + ph * 1.7) * .013; } }
   if (paint) { c.save(); c.translate(x + dx * .6, y - h * .035); c.globalAlpha *= .34; c.transform(d, 0, -.62, .3, 0, 0); c.drawImage(shd(k), -w / 2, -h * .97, w, h); c.restore(); }
-  c.save(); c.translate(x + dx, y - lift); c.scale(d, 1); c.rotate(rot); c.scale(2 - sy, sy); draw(c, k, -w / 2, -h, w, h); c.restore(); }
+  c.save(); c.translate(x + dx, y - lift); c.scale(d, 1); c.rotate(rot); c.scale(2 - sy, sy); if (ws) { const p = now / (k.endsWith('_h') ? 105 : 150) + ph, f = (Math.floor(p / Math.PI / 2 * ws.F) % ws.F + ws.F) % ws.F, w2 = w * ws.k; c.drawImage(ws.c, f * ws.fw, 0, ws.fw, ws.H, -w2 / 2, -h, w2, h); } else draw(c, k, -w / 2, -h, w, h); c.restore(); }
 const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return v - Math.floor(v); };
 // 名字：深色描边；末尾的等级放进金色圆牌。给了 bg 才画底色
 function tag(c, s, x, y, col = '#efe6d6', bg, fs = 13, mk = 0, dy = 0) {   // mk：1 可升级 ↑，2 可建造 ＋
@@ -339,5 +348,5 @@ async function checkUp() {
 }
 setInterval(checkUp, 3 * 60e3); setTimeout(checkUp, 4000); addEventListener('visibilitychange', () => setTimeout(checkUp, 600));
 music('m_map');
-window.DBG = { newsCheck, get FR() { return FR; }, get AC() { return AC; }, BF, checkUp, cam, fight, choose, HM, get W() { return W; }, go, bld, siteSheet, setup, G };
+window.DBG = { walkSheet, unit, newsCheck, get FR() { return FR; }, get AC() { return AC; }, BF, checkUp, cam, fight, choose, HM, get W() { return W; }, go, bld, siteSheet, setup, G };
 }
