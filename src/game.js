@@ -5,7 +5,7 @@ const $ = i => document.getElementById(i), IMG = {}, KEY = 'six-race-v' + G.VER,
 // 换内容：没变就不动；变了也沿用旧图片，不会闪
 const own = s => { if (!W || !me || me.race === 'human' || typeof s !== 'string') return s; return s.replace(/主城/g, RACE[me.race].b.hall).replace(/小城/g, G.SUB_N[me.race] || '小城'); };
 function setH(el, h) { h = own(h); if (el._h === h && el.firstChild) return false; const o = {}; el.querySelectorAll('img').forEach(i => (o[i.src] = o[i.src] || []).push(i)); el.innerHTML = h; el._h = h; el.querySelectorAll('img').forEach(i => { const q = o[i.src] && o[i.src].shift(); if (q) i.replaceWith(q); }); return true; }
-let ldN = 0; const big = k => /_(gnd|2|3|[gG][1-5]|[shbx]_[pt])$/.test(k), ldAll = Object.keys(SPR).filter(k => !big(k)).length, ldTry = {};
+let ldN = 0; const COVER = ['elf_G1', 'mech_G2', 'human_G1', 'bug_G3', 'yao_G2', 'demon_G1'], big = k => !COVER.includes(k) && /_(gnd|2|3|[gG][1-5]|[shbx]_[pt])$/.test(k), ldAll = Object.keys(SPR).filter(k => !big(k)).length, ldTry = {};
 function loadImg(k) { const m = new Image(); m.ok = false; IMG[k] = m; const good = () => { if (m.ok || !m.naturalWidth) return; m.ok = true; if (!big(k)) ldN++; }; m.onload = good; m.onerror = () => redo(k, m); m.src = SPR[k][0]; }
 function redo(k, m) { if (IMG[k] !== m) return; if (m.ok) { m.ok = false; if (!big(k)) ldN--; } const n = ldTry[k] = (ldTry[k] || 0) + 1; if (n <= 6) setTimeout(() => { if (IMG[k] === m) loadImg(k); }, 400 * n); }
 for (const k in SPR) if (!big(k)) loadImg(k);
@@ -18,7 +18,7 @@ G.ACTIVE = ['human', 'bug', 'demon', 'elf', 'yao', 'mech', 'sea', 'tomb'].filter
 let W = null, me = null, tab = 'city', speed = 1, paused = false, race = 'demon', ez = .9, sel = null, sheetFn = null, lastRep = 0, act = null, fightQ = [], lastEv = 0, marks = [];
 const TH = { human: ['#3d4a38', '#54614a', '#6c7a5c', '#7396c4'], bug: ['#2a2230', '#3c3144', '#51425a', '#b6d94a'], demon: ['#2a1c19', '#3c2822', '#5a3428', '#ef4a44'], elf: ['#22321f', '#30462a', '#456338', '#9fd06a'], yao: ['#3a2a22', '#54402f', '#7a5b42', '#7fc4f0'], mech: ['#262b30', '#383f45', '#525b62', '#f0a640'], sea: ['#12323a', '#1c4a52', '#2d6a70', '#6fdcd8'], tomb: ['#5a4526', '#7a6138', '#a08350', '#4fd0c4'] };
 const OWN = ['#f2c14e', '#6fa8dc', '#c27ba0', '#e06666', '#93c47d', '#b48ead', '#76a5af', '#d08b5b'];
-const f = n => { n = Math.floor(n); return n >= 1e5 ? (n / 1e4).toFixed(1) + '万' : n.toLocaleString('en-US'); };
+const f = n => { n = Math.floor(n); return n >= 1e8 ? (n / 1e8).toFixed(1) + '亿' : n >= 1e5 ? (n / 1e4).toFixed(1) + '万' : n.toLocaleString('en-US'); };
 const dur = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + '时' + String(m).padStart(2, '0') + '分' : m + ':' + String(s % 60).padStart(2, '0'); };
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const uName = (r, k, mc) => k === 'm' ? '佣兵·' + G.mercs(mc).map(m => m.n).join('、') : r ? RACE[r].u[k] : { s: '持枪强盗', h: '骑马强盗', b: '弓箭强盗', x: '攻城车' }[k];

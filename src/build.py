@@ -11,8 +11,9 @@ def make(spr,art,aud):
 H=lambda x:hashlib.sha256(x.encode()).hexdigest()[:10]
 one=make(T,None,S2);v=H(one)                       # 单机版：全部在一个文件
 if O!=S:                                          # 网站版：各族升级图拆开，选了种族才下载
-    G={}
+    G={};CV=re.findall(r"'(\w+_G\d)'",re.search(r'const HERO = .*',R('home.js'))[0])
     for k in list(T):
+        if k in CV:continue                                                                 # 封面六名武将直接放进网页
         if re.search(r'_[gG][1-5]$',k):G.setdefault(k.split('_')[0]+'_gen',{})[k]=T.pop(k)   # 武将头像和全身
         elif re.search(r'_[23]$',k):G.setdefault(k.split('_')[0],{})[k]=T.pop(k)
         elif re.search(r'_[shbx]_[pt]$',k):G.setdefault(k.split('_')[0]+'_ev',{})[k]=T.pop(k)   # 进化兵：看到才下载
