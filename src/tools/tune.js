@@ -1,0 +1,6 @@
+// 自动调六族战力：node tools/tune.js 轮数 每轮局数（双进程）
+const {spawn}=require('child_process'),R0=['human','bug','demon','elf','yao','mech'];
+if(process.argv[2]==='run'){const G=require('../rules.js');G.ACTIVE=R0;const P=JSON.parse(process.argv[3]),a=+process.argv[4],n=+process.argv[5];R0.forEach(r=>G.RACE[r].pow=P[r]);const o={};R0.forEach(r=>o[r]=[0,0]);for(let s=a;s<a+n;s++){const w=G.newWorld(s*7919+3,null);while(!w.over&&w.t<540000)G.step(w,15);w.cities.forEach(c=>{o[c.race][1]++;if(w.over&&w.over.o===c.id)o[c.race][0]++})}console.log(JSON.stringify(o))}
+else(async()=>{const G=require('../rules.js'),P={},S={};R0.forEach(r=>P[r]=G.RACE[r].pow);const it=+process.argv[2],n=+process.argv[3];let seed=1;
+const go=(a,m)=>new Promise(k=>{let t='';const c=spawn('node',[__filename,'run',JSON.stringify(P),a,m]);c.stdout.on('data',d=>t+=d);c.on('close',()=>k(JSON.parse(t)))});
+for(let i=0;i<it;i++){const [x,y]=await Promise.all([go(seed,n/2),go(seed+n/2,n/2)]);seed+=n;const q={};R0.forEach(r=>q[r]=(x[r][0]+y[r][0])/(x[r][1]+y[r][1]));console.log(R0.map(r=>r+' '+P[r].toFixed(3)+' '+(q[r]*100).toFixed(0)+'%').join(' | '));if(i<it-1)R0.forEach(r=>P[r]*=Math.pow((.125+.03)/(q[r]+.03),.11*Math.pow(.85,i)))}})()
