@@ -9,6 +9,7 @@ const ROLE = (() => { const o = {}, T = {
   mech: 's f hit,h m dash,b b shot fly,x b shot,s_p m dash fly,h_p m dash,b_p b shot fly,x_p b shot,s_t f hit,h_t f shot,b_t m shot fly,x_t b shot' };
   for (const r in T) T[r].split(',').forEach(s => { const [k, row, st, fly] = s.split(' '); o[r + '_' + k] = { row, st, fly: !!fly }; }); return o; })();
 const ROW_N = { f: '前排', m: '中排', b: '后排' }, ST_N = { hit: '近战', dash: '冲锋', shot: '远程' }, roleOf = k => ROLE[k] || ROLE[k.replace(/_[pt]$/, '')] || { row: 'f', st: 'hit', fly: false }, roleTx = k => { const r = roleOf(k); return ROW_N[r.row] + ' · ' + ST_N[r.st] + (r.fly ? ' · 飞行' : ''); };
+for (const [k, row, st] of [['s', 'f', 'dash'], ['h', 'f', 'dash'], ['x', 'f', 'hit'], ['b', 'm', 'dash']]) ROLE['beast_' + k] = { row, st, fly: false };   // 兽潮
 // 武将：站位、打法、命中特效（借用兵的特效，再配颜色）
 const GF = { human: ['f hit', 'f hit', 'b shot', 'm shot', 'f hit'], bug: ['m shot', 'm dash fly', 'f hit', 'm dash', 'f hit'], demon: ['m dash fly', 'f hit', 'f hit', 'm shot', 'm shot'], elf: ['f hit', 'm shot', 'f hit', 'b shot', 'b shot'], yao: ['m shot', 'm dash', 'f hit', 'm dash', 'f hit'], mech: ['b shot', 'f hit', 'm dash fly', 'm shot', 'f hit'] };
 for (const r in GF) GF[r].forEach((s, i) => { const [row, st, fly] = s.split(' '); ROLE[r + '_G' + (i + 1)] = { row, st, fly: !!fly, g: 1 }; });
@@ -35,6 +36,7 @@ const S3 = 'slash_03', H1 = { sx: 2.1, sy: .5, o: PI / 2, d: .18, g: 1.15 }, HIT
   bug_x: [['dirt_03', 'dust', 2.3, { s: 1, y: .4, d: .6 }], ['circle_03', 'acid', 1.3, { sy: .35, y: .8, g: 2.2, d: .45 }], ['scorch_01', 'white', 1.6, { d: .24 }], ['*shard', 'dust', 6]],
   bug_x_p: [[S3, 'red', 2.4, { o: -1, w: .9, y: -.3, d: .24 }], [S3, 'red', 2.4, { o: 1, w: -.9, y: .3, d: .24 }], ['star_09', 'ember', 1.8, { at: .13, d: .24 }], ['*ember', 'ember', 6]],
   bug_x_t: [['scorch_03', 'purple', 2.5, { d: .4 }], ['circle_03', 'purple', 1.5, { sy: .35, y: .8, g: 2.8, d: .55 }], ['dirt_03', 'dust', 2.6, { s: 1, y: .4, d: .7 }], ['*shard', 'purple', 9]],
+  beast_s: [['scratch_01', 'white', 1.9, { o: .2, d: .2 }], ['*drop', 'blood', 4]], beast_h: [['star_06', 'white', 1.7, { d: .2 }], ['dirt_01', 'dust', 1.6, { d: .4, g: 1.6 }]], beast_x: [['scratch_01', 'red', 2.9, { o: -.3, d: .28 }], ['circle_02', 'dust', 1.1, { sy: .35, y: .8, g: 2.4, d: .4 }]], beast_b: [['scratch_01', 'white', 2.2, { o: -.5, d: .2 }], ['scratch_01', 'red', 2.2, { o: .8, d: .22, at: .08 }]],
   demon_s: [['twirl_03', 'blood', 2, { o: -1.4, w: 1.9, d: .26 }], ['*ember', 'red', 5]],
   demon_s_p: [[S3, 'red', 2.5, { o: -.8, w: .3, sy: 1.3, d: .26 }], [S3, 'fire', 2.5, { o: .8, w: -.3, sy: 1.3, d: .26, at: .08 }], ['fire_01', 'fire', 1.6, { at: .1, g: 1.6, d: .4 }], ['*ember', 'fire', 8]],
   demon_s_t: [['smoke_09', 'soul', 1.2, { g: 2, d: .45 }], ['scorch_01', 'white', 1.2, { d: .2 }], ['*shard', 'white', 4]],

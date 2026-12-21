@@ -14,6 +14,7 @@ if O!=S:                                          # 网站版：各族升级图�
     G={};CV=re.findall(r"'(\w+_G\d)'",re.search(r'const HERO = .*',R('home.js'))[0])
     for k in list(T):
         if k in CV:continue                                                                 # 封面六名武将直接放进网页
+        if re.match(r'(beast|ev|evt)_',k):G.setdefault('event',{})[k]=T.pop(k);continue      # 事件图：有事件才下载
         if re.search(r'_[gG][1-5]$',k):G.setdefault(k.split('_')[0]+'_gen',{})[k]=T.pop(k)   # 武将头像和全身
         elif re.search(r'_[23]$',k):G.setdefault(k.split('_')[0],{})[k]=T.pop(k)
         elif re.search(r'_[shbx]_[pt]$',k):G.setdefault(k.split('_')[0]+'_ev',{})[k]=T.pop(k)   # 进化兵：看到才下载
