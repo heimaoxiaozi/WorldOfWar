@@ -29,7 +29,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:36px;margin:0}
 #page{position:absolute;inset:0;background:var(--bg);overflow-y:auto;padding:12px;z-index:3;display:none}
 #nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--pan);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}#nav button{border:0;border-radius:0;background:none;min-height:52px;font-weight:700;color:var(--dim);position:relative}#nav button.on{color:var(--ac);box-shadow:inset 0 3px var(--ac)}#nav em{position:absolute;top:7px;right:16%;width:8px;height:8px;border-radius:50%;background:var(--bad)}
 /* 弹层 */
-#sheet{position:absolute;left:0;right:0;bottom:0;z-index:12;background:var(--pan);border-top:2px solid var(--ac);max-height:82%;overflow-y:auto;padding:14px 14px calc(16px + env(safe-area-inset-bottom));display:none}#mask{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:11;display:none}
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:32;background:var(--pan);border-top:2px solid var(--ac);max-height:82%;overflow-y:auto;padding:14px 14px calc(16px + env(safe-area-inset-bottom));display:none}#mask{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:31;display:none}
 #sheet h2{font-size:22px;padding-right:50px}#sheet .x{position:absolute;right:8px;top:8px;width:44px;padding:0;font-size:20px;background:none;border:0}
 .cost{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0}.u{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.u img{width:62px;height:62px;object-fit:contain}
 .vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:center;gap:8px;margin:10px 0}.vs b{font-size:26px;font-family:'Noto Serif SC',serif}
@@ -40,12 +40,12 @@ input[type=range]{width:100%;accent-color:var(--ac);height:36px;margin:0}
 #pbt{position:absolute;left:20px;right:20px;bottom:calc(16px + env(safe-area-inset-bottom));transition:opacity .3s}#pbt.out{opacity:0;pointer-events:none}#pbt p{margin:3px 0;text-align:center}#pbt .tip{font-size:17px;margin-bottom:14px}#pbt .hn{font:900 30px "Noto Serif SC","Songti SC",serif}
 #pbt .hb,#pbt .hd button{background:none;border:0;min-height:44px;padding:0 12px}#pbt .hb{color:#d6b878}.hd{display:flex;justify-content:center;gap:16px}.hd button{color:#a59b8c}#pbt .hd .on{color:#ffd98a;font-weight:700;box-shadow:none}
 #pbt .hgo{width:100%;min-height:56px;background:linear-gradient(#e9b858,#b97a24);color:#241504;border:1px solid #ffe2a0;border-radius:0;font:900 21px "Noto Serif SC","Songti SC",serif}
-</style></head><body><div id="app">
+#ld{position:absolute;inset:0;z-index:60;background:#0c0a0c;color:#d6b878;display:flex;align-items:center;justify-content:center;font-size:17px}</style></head><body><div id="app">
 <div id="top"><div id="res"></div><div id="bar2"><b id="cname" style="white-space:nowrap"></b><span class="gr sm dim" id="cinfo" style="white-space:nowrap;letter-spacing:-.02em"></span><span id="spd" class="row" style="gap:4px"></span></div></div>
 <div id="stage"><canvas id="cv" tabindex="0" aria-label="游戏画面"></canvas><div id="alert"></div><div id="quest"></div><div id="page"></div></div>
 <div id="nav"></div><div id="mask"></div><div id="sheet" role="dialog"></div>
 <div id="fight"><canvas id="fc"></canvas><div class="fx" id="ftxt"></div></div><div id="toast" role="status"></div>
-<div id="pick"><canvas id="pc" aria-label="大陆沙盘：点一座城选择种族"></canvas><div id="pbt"></div></div>
+<div id="ld"><span>载入中</span></div><div id="pick"><canvas id="pc" aria-label="大陆沙盘：点一座城选择种族"></canvas><div id="pbt"></div></div>
 </div>
 <script>// 四族策略游戏 · 规则核心（纯函数，无画面）。网页与模拟脚本共用同一份。
 // 时间单位：游戏秒。资源顺序：粮 木 土 铁
@@ -348,7 +348,12 @@ if (typeof module !== 'undefined') module.exports = root.G;
 <script>// 画面与操作（规则全在 rules.js）
 {
 const $ = i => document.getElementById(i), IMG = {}, KEY = 'four-race-v1', still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-for (const k in SPR) { const m = new Image(); m.src = SPR[k][0]; IMG[k] = m; }
+// 图片：载好才画（m.ok）；失败自动重载，坏一张不会拖停游戏
+let ldN = 0; const ldAll = Object.keys(SPR).length, ldTry = {};
+function loadImg(k) { const m = new Image(); m.ok = false; IMG[k] = m; const good = () => { if (m.ok || !m.naturalWidth) return; m.ok = true; ldN++; }; m.onload = good; m.onerror = () => redo(k, m); m.src = SPR[k][0]; }
+function redo(k, m) { if (IMG[k] !== m) return; if (m.ok) { m.ok = false; ldN--; } const n = ldTry[k] = (ldTry[k] || 0) + 1; if (n <= 6) setTimeout(() => { if (IMG[k] === m) loadImg(k); }, 400 * n); }
+for (const k in SPR) loadImg(k);
+const draw = (c, k, ...a) => { const m = IMG[k]; if (!m || !m.ok) return false; try { c.drawImage(m, ...a); return true; } catch (e) { redo(k, m); return false; } };
 const { RES, RES_N, UK, CLS_N, BEATS, RACE, RID, MERC, B, F, N } = G, UALL = [...UK, 'm'];
 G.ACTIVE = ['human', 'bug', 'demon', 'elf', 'yao', 'mech', 'sea', 'tomb'].filter(r => ['s', 'h', 'b', 'x', 'hall1', 'hall3', 'wall'].every(k => SPR[r + '_' + k])); G.OWN_F = G.ACTIVE.filter(r => SPR[r + '_f_g'] && SPR[r + '_f_w'] && SPR[r + '_f_c'] && SPR[r + '_f_i']); const TITLE = G.ACTIVE.length >= 8 ? '八族争霸' : '六族争霸';
 let W = null, me = null, tab = 'city', speed = 10, paused = false, race = 'demon', ez = .75, sel = null, sheetFn = null, lastRep = 0, act = null;
@@ -368,7 +373,16 @@ const costHtml = (c, have) => '<div class="cost">' + RES.map((k, j) => `<span cl
 // —— 存档 ——
 function save() { if (!W) return; try { localStorage.setItem(KEY, JSON.stringify({ W, at: Date.now(), speed, tut })); } catch (e) {} }
 function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.W && d.W.v === 1) return d; } catch (e) {} return null; }
-function begin(d) { W = d.W; me = W.cities[0]; speed = d.speed || 10; tut = d.tut || 0; lastRep = W.reports[0] ? W.reports[0].id : 0; $('pick').style.display = 'none'; const off = Math.min(8 * 3600, (Date.now() - (d.at || Date.now())) / 1000); cam.x = me.x; cam.y = me.y; if (off > 60) { const b = Object.assign({}, me.res); G.run(W, off); lastRep = W.reports[0] ? W.reports[0].id : 0; toast('离开了 ' + dur(off) + '，城市继续成长'); } size(); ui(); }
+const pack = () => JSON.stringify({ game: 'six-race', W, at: Date.now(), speed, tut });
+function unpack(s) {   // 只收认得的存档；去掉尖括号引号，再试跑一步，坏档进不来
+  try { const cl = v => typeof v === 'string' ? v.replace(/[<>&"'`]/g, '') : Array.isArray(v) ? v.map(cl) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => /^[\w,.-]+$/.test(k) && k !== '__proto__').map(([k, x]) => [k, cl(x)])) : v;
+    const d = cl(JSON.parse(String(s).trim())), w = d.W; if (!w || w.v !== 1 || !w.cities.length || !w.sites.length || w.terrain.length !== N * N || !w.cities.every(c => G.ACTIVE.includes(c.race)) || !Number.isFinite(w.t) || !Number.isFinite(+d.at)) return null;
+    const q = JSON.parse(JSON.stringify(w)); G.step(q, 1); G.rates(q, q.cities[0]); d.at = Math.min(Date.now(), +d.at); return d; } catch (e) { return null; } }
+function saveSheet() { let d = null, msg = '';
+  const got = s => { d = unpack(s); msg = d ? '' : '这不是能用的存档'; if (sheetFn) sheetFn(); }, hm = d => RACE[d.W.cities[0].race].n + '，第 ' + (1 + Math.floor(d.W.t / 86400)) + ' 天';
+  const name = () => '六族争霸存档_' + RACE[me.race].n + '_第' + (1 + Math.floor(W.t / 86400)) + '天.json';
+  open_(() => `<h2>存档</h2><p class="sm dim">游戏每 5 秒自动存在这个浏览器里。换手机或清除浏览器数据前，先导出一份。</p>` + (W ? `<div class="row"><button class="go gr" ${on('svd', () => { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([pack()], { type: 'application/json' })); a.href = u; a.download = name(); a.click(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast('已导出存档文件'); })}>导出文件</button><button class="gr" ${on('svc', async () => { try { await navigator.clipboard.writeText(pack()); toast('已复制存档内容'); } catch (e) { toast('这里不能复制，请用导出文件'); } })}>复制内容</button></div>` : '') + `<div class="row" style="margin-top:8px"><button class="gr" ${on('svi', () => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json,text/plain'; i.onchange = async () => { const x = i.files[0]; if (x) got(x.size > 4e6 ? '' : await x.text()); }; i.click(); })}>导入文件</button><button class="gr" ${on('svp', async () => { try { got(await navigator.clipboard.readText()); } catch (e) { toast('这里不能粘贴，请用导入文件'); } })}>粘贴内容</button></div>` + (msg ? `<p class="bad">${msg}</p>` : '') + (d ? `<div class="card" style="margin-top:10px"><b>读到存档：${hm(d)}</b><div class="sm dim">导入后会盖掉这个浏览器里现在的进度</div><button class="go" style="width:100%;margin-top:8px" ${on('svy', () => { const x = d; close(); hsel = null; hgo = 0; FR = null; paused = false; begin(x); go('city'); save(); toast('已导入存档'); })}>用这个存档</button></div>` : '')); }
+function begin(d) { W = d.W; me = W.cities[0]; speed = d.speed === 1 ? 1 : 10; tut = d.tut || 0; lastRep = W.reports[0] ? W.reports[0].id : 0; $('pick').style.display = 'none'; const off = Math.min(8 * 3600, (Date.now() - (d.at || Date.now())) / 1000); cam.x = me.x; cam.y = me.y; if (off > 60) { const b = Object.assign({}, me.res); G.run(W, off); lastRep = W.reports[0] ? W.reports[0].id : 0; toast('离开了 ' + dur(off) + '，城市继续成长'); } size(); ui(); }
 
 // —— 新手任务 ——
 let tut = 0;
@@ -389,8 +403,8 @@ function near(t) { const l = W.sites.filter(s => s.type === t && s.owner < 0 && 
 const NAV = [['city', '主城'], ['map', '地图'], ['army', '军队'], ['gen', '武将'], ['rep', '战报']]; let repSeen = 0;
 $('nav').innerHTML = NAV.map(([k, n]) => `<button data-n="${k}">${n}</button>`).join(''); $('nav').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.n); };
 function go(t) { tab = t; close(); const p = $('page'), c = t === 'city' || t === 'map'; p.style.display = c ? 'none' : 'block'; p.scrollTop = 0; if (t === 'rep') repSeen = W.reports[0] ? W.reports[0].id : 0; ui(); }
-$('spd').innerHTML = [0, 1, 10, 60].map(s => `<button data-s="${s}">${s ? s + '×' : '停'}</button>`).join('');
-$('spd').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = +b.dataset.s; paused = !s; if (s) speed = s; ui(); };
+$('spd').innerHTML = [0, 1, 10].map(s => `<button data-s="${s}">${s ? s + '×' : '停'}</button>`).join('') + '<button data-sv="1">存档</button>';
+$('spd').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.sv) return saveSheet(); const s = +b.dataset.s; paused = !s; if (s) speed = s; ui(); };
 let sig = '';
 function ui() {
   if (!W) return; const r = G.rates(W, me), K = G.cap(me);
@@ -482,17 +496,17 @@ function marchSheet(id) { open_(() => { const m = W.marches.find(q => q.id === i
 // —— 画布 ——
 const cv = $('cv'), X = cv.getContext('2d'); let cw = 0, ch = 0, dpr = 1; const cam = { x: 15, y: 15, z: 46 };
 function size() { dpr = Math.min(2, devicePixelRatio || 1); const r = $('stage').getBoundingClientRect(); cw = r.width; ch = r.height; cv.width = cw * dpr; cv.height = ch * dpr; ground = null; } new ResizeObserver(size).observe($('stage'));
-const put = (c, k, x, y, h, flip) => { const s = SPR[k], m = IMG[k]; if (!s || !m.complete) return 0; const w = h * s[1] / s[2]; if (flip) { c.save(); c.translate(x, 0); c.scale(-1, 1); c.drawImage(m, -w / 2, y - h, w, h); c.restore(); } else c.drawImage(m, x - w / 2, y - h, w, h); return w; };
+const put = (c, k, x, y, h, flip) => { const s = SPR[k], m = IMG[k]; if (!s || !m.ok) return 0; const w = h * s[1] / s[2]; if (flip) { c.save(); c.translate(x, 0); c.scale(-1, 1); draw(c, k, -w / 2, y - h, w, h); c.restore(); } else draw(c, k, x - w / 2, y - h, w, h); return w; };
 // 手绘士兵：地上投影 + 待机呼吸 / 行军颠动 / 出击前倾
 const SHD = {}; const shd = k => { if (SHD[k]) return SHD[k]; const m = IMG[k], c = document.createElement('canvas'); c.width = m.width >> 1; c.height = m.height >> 1; const g = c.getContext('2d'); g.drawImage(m, 0, 0, c.width, c.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#08060a'; g.fillRect(0, 0, c.width, c.height); return SHD[k] = c; };
-function unit(c, k, x, y, h, flip, mode = 'idle', now = 0, ph = 0) { const s = SPR[k], m = IMG[k]; if (!s || !m.complete || !m.width) return; const paint = s[3], w = h * s[1] / s[2], mach = k === 'human_x', d = flip ? -1 : 1; let lift = 0, rot = 0, sy = 1, dx = 0;
+function unit(c, k, x, y, h, flip, mode = 'idle', now = 0, ph = 0) { const s = SPR[k], m = IMG[k]; if (!s || !m.ok) return; const paint = s[3], w = h * s[1] / s[2], mach = k === 'human_x', d = flip ? -1 : 1; let lift = 0, rot = 0, sy = 1, dx = 0;
   if (!still) { if (mode === 'walk') { const p = now / 150 + ph; lift = Math.abs(Math.sin(p)) * h * (mach ? .012 : .055); rot = mach ? Math.sin(p * 2.3) * .012 : .045 + Math.sin(p) * .035; } else if (mode === 'hit') { const p = (now / 520 + ph) % 1, e = p < .22 ? -p / .22 * .35 : p < .4 ? -.35 + (p - .22) / .18 * 1.35 : 1 - (p - .4) / .6; dx = e * h * (mach ? -.03 : .13) * d; rot = e * (mach ? -.05 : .1); } else if (paint && !mach) { sy = 1 + Math.sin(now / 620 + ph * 1.7) * .013; } }
   if (paint) { c.save(); c.translate(x + dx * .6, y - h * .035); c.globalAlpha *= .34; c.transform(d, 0, -.62, .3, 0, 0); c.drawImage(shd(k), -w / 2, -h * .97, w, h); c.restore(); }
-  c.save(); c.translate(x + dx, y - lift); c.scale(d, 1); c.rotate(rot); c.scale(2 - sy, sy); c.drawImage(m, -w / 2, -h, w, h); c.restore(); }
+  c.save(); c.translate(x + dx, y - lift); c.scale(d, 1); c.rotate(rot); c.scale(2 - sy, sy); draw(c, k, -w / 2, -h, w, h); c.restore(); }
 const hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5; return v - Math.floor(v); };
 function tag(c, s, x, y, col = '#efe6d6', bg = 'rgba(16,12,10,.82)', fs = 13) { c.font = `700 ${fs}px "Noto Sans SC",sans-serif`; const w = c.measureText(s).width + 12; c.fillStyle = bg; c.fillRect(x - w / 2, y - fs + 1, w, fs + 7); c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y - fs * .5 + 5); }
 
-let pat = null; const texOn = (g, sc, x, y, a) => { if (!IMG.tex.complete || !IMG.tex.width) return; pat = pat || g.createPattern(IMG.tex, 'repeat'); pat.setTransform(new DOMMatrix([sc, 0, 0, sc, x, y])); g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; g.fillStyle = pat; g.fill(); g.restore(); };
+let pat = null; const texOn = (g, sc, x, y, a) => { if (!IMG.tex.ok) return; pat = pat || g.createPattern(IMG.tex, 'repeat'); pat.setTransform(new DOMMatrix([sc, 0, 0, sc, x, y])); g.save(); g.globalCompositeOperation = 'overlay'; g.globalAlpha = a; g.fillStyle = pat; g.fill(); g.restore(); };
 const fit = (k, w) => w * SPR[k][2] / SPR[k][1];
 // 主城：固定场景 390×560，随屏幕缩放
 let ground = null, gkey = '';
@@ -502,7 +516,7 @@ function cityGround(k) { const c = document.createElement('canvas'); c.width = c
   g.beginPath(); g.rect(0, 0, cw, ch); texOn(g, .5, 0, 0, .8); g.save(); g.translate(ox, oy); g.scale(s, s); g.fillStyle = T[2]; g.globalAlpha = .4; g.beginPath(); g.ellipse(195, 305, 186, 118, 0, 0, 7); g.fill(); g.globalAlpha = 1; g.strokeStyle = ({ demon: '#1c1210', bug: '#6b5676', mech: '#6a7278', sea: '#6f9a94', tomb: '#c9ab74' })[me.race] || '#8d7a5b'; g.lineCap = 'round'; for (const [w, a] of [[15, .35], [10, .5]]) { g.globalAlpha = a; g.lineWidth = w; g.beginPath(); for (const [x, y] of [[82, 240], [312, 250], [88, 342], [306, 354]]) { g.moveTo(195, 285); g.quadraticCurveTo((195 + x) / 2, 300, x, y); } g.moveTo(195, 265); g.lineTo(196, 545); g.stroke(); } g.globalAlpha = 1;
   const ED = { elf: ['t3', 't1', 't3'], human: ['t2', 'mt', 't1'], yao: ['t1', 'mt', 't3'] }, FL = { demon: 'brightness(.5) sepia(.3)', bug: 'brightness(.62) sepia(1) hue-rotate(225deg) saturate(.7)', mech: 'brightness(.7) saturate(.5)', sea: 'sepia(1) hue-rotate(135deg) saturate(.8) brightness(.62)', tomb: 'sepia(.9) saturate(1.2) brightness(.95)' }, ed = ED[me.race] || ['mt', 'mt2', 'mt']; for (let i = 0; i < 6; i++) { const x = i * 78 - 2 + hash(i, 9) * 14, k = ed[i % 3]; if (FL[me.race]) g.filter = FL[me.race]; else if (me.race === 'yao' && k[0] === 't') g.filter = 'sepia(1) hue-rotate(-42deg) saturate(1.8) brightness(.84)'; put(g, k, x, 132 + (i % 2) * 18, fit(k, 92 + hash(i, 8) * 30)); g.filter = 'none'; } g.restore(); return c; }
 function drawCity(now) {
-  const s = Math.min(cw / 390, ch / 640), ox = (cw - 390 * s) / 2, oy = Math.max(-70 * s, (ch - 640 * s) / 2 - 20 * s), k = [ox, oy, s].join() + me.race + cw + ch + (IMG.tex.complete && IMG.mt.complete && IMG.t3.complete && IMG.t2.complete && IMG.t1.complete); if (!ground || gkey !== k) { ground = cityGround([ox, oy, s]); gkey = k; } X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(ground, 0, 0); X.setTransform(dpr * s, 0, 0, dpr * s, ox * dpr, oy * dpr); hits = [];
+  const s = Math.min(cw / 390, ch / 640), ox = (cw - 390 * s) / 2, oy = Math.max(-70 * s, (ch - 640 * s) / 2 - 20 * s), k = [ox, oy, s].join() + me.race + cw + ch + ['tex', 'mt', 'mt2', 't1', 't2', 't3'].map(k => +IMG[k].ok).join(''); if (!ground || gkey !== k) { ground = cityGround([ox, oy, s]); gkey = k; } X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(ground, 0, 0); X.setTransform(dpr * s, 0, 0, dpr * s, ox * dpr, oy * dpr); hits = [];
   const lbs = [], st = G.stage(me), it = Object.entries(SC).sort((a, b) => a[1][1] - b[1][1]);
   for (const [k, [x, y, h0]] of it) { const l = me.lv[k], j = G.isF(k) ? me.jobF : me.jobB, up = j && j.k === k, key = G.isF(k) ? (SPR[me.race + '_f_' + k] ? me.race + '_f_' + k : 'f_' + k) : me.race + '_' + (k === 'hall' ? 'hall' + (st + 1) : k), sp = SPR[key], h = h0 * (k === 'hall' ? [.82, 1.02, 1.3][st] : (l ? .86 + .02 * l : .8) * (G.isF(k) ? Math.min(1.3, 1.4 * sp[2] / sp[1]) : Math.max(.78, Math.min(1.3, Math.sqrt(1.25 * sp[2] / sp[1])))));
     X.globalAlpha = l ? 1 : .28; const w = put(X, key, x, y, h) || 60; X.globalAlpha = 1; hits.push([k, x - Math.max(34, w / 2), y - h, Math.max(68, w), h + 20]); const nm = G.isF(k) ? G.fName(me.race, k) : RACE[me.race].b[k], can = !G.upWhy(W, me, k); lbs.push([l ? nm + ' ' + l : '建' + nm, x, y + 8, l ? '#efe6d6' : '#c9b99c']);
@@ -564,7 +578,7 @@ function drawFight(now) { const { r, a, w, h } = FR, c = $('fc').getContext('2d'
 const HM = { bug: { at: [92, 212], glow: '#b8e63c' }, demon: { at: [300, 206], glow: '#ff5040' }, yao: { at: [70, 402], glow: '#8fdcff' }, mech: { at: [320, 398], glow: '#ffc24a' }, elf: { at: [92, 604], glow: '#8fe0a8' }, human: { at: [300, 600], glow: '#7fb0ff' } }, HC = { x: 195, y: 400, z: 1 }, HA = G.ACTIVE.filter(r => HM[r]);
 let hsel = null, hT = 0, hgo = 0, hsave = null, hstart = null; const SF = '"Noto Serif SC","Songti SC",serif';
 function pick() { $('pick').style.display = 'block'; const el = $('pbt'), R = hsel && RACE[hsel]; el.className = R ? 'on' : '';
-  if (!R) { el.innerHTML = `<p class="tip">点一座城，选择你的种族</p>` + (hsave ? `<button class="go hgo" ${on('cont', () => { const d = hsave; leave(d.W.cities[0].race, () => { begin(d); go('city'); }); })}>继续：${RACE[hsave.W.cities[0].race].n}，第 ${1 + Math.floor(hsave.W.t / 86400)} 天</button>` : ''); return; }
+  if (!R) { el.innerHTML = `<p class="tip">点一座城，选择你的种族</p>` + (hsave ? `<button class="go hgo" ${on('cont', () => { const d = hsave; leave(d.W.cities[0].race, () => { begin(d); go('city'); }); })}>继续：${RACE[hsave.W.cities[0].race].n}，第 ${1 + Math.floor(hsave.W.t / 86400)} 天</button>` : '') + `<p><button class="hb" ${on('himp', saveSheet)}>导入存档</button></p>`; return; }
   el.innerHTML = `<div class="row"><b class="hn gr">${R.n}</b><button class="hb" ${on('back', () => { hsel = null; pick(); })}>换一族</button></div><p>${R.rule}</p><p class="sm dim">弱点：${R.weak}</p><div class="hd">${[['轻松', .55], ['普通', .75], ['困难', .95]].map(([n, v], i) => `<button class="${ez === v ? 'on' : ''}" ${on('z' + i, () => { ez = v; pick(); })}>${n}</button>`).join('')}</div><button class="go hgo" ${on('start', () => { const r = hsel; race = r; leave(r, () => { const w = G.newWorld(Math.floor(Math.random() * 1e9), r); w.ez = ez; hsave = null; begin({ W: w, at: Date.now(), speed: 10, tut: 0 }); go('city'); save(); }); })}>带领${R.n}</button>${hsave ? '<p class="sm dim">开始新的一局会盖掉现在的存档</p>' : ''}`; }
 function choose(r) { hsel = race = r; hT = performance.now(); pick(); }
 // 镜头推进城里，再换到主城
@@ -573,7 +587,7 @@ $('pc').addEventListener('click', e => { if (hgo) return; const c = $('pc').getB
 const hglow = (c, x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, col + '00'); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.max(0, a); c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); };
 let hl = 0; function drawPick(t) { const c = $('pc'), b = c.getBoundingClientRect(), Wd = b.width, Hd = b.height; if (!Wd) return; if (c.width !== Math.round(Wd * dpr) || c.height !== Math.round(Hd * dpr)) { c.width = Math.round(Wd * dpr); c.height = Math.round(Hd * dpr); } const g = c.getContext('2d'), dt = Math.min(.1, (t - hl) / 1000); hl = t; const out = hgo ? Math.min(1, (t - hgo) / 1100) : 0;
   const k = Math.max(Wd / 390, Hd / 800), to = hsel ? { x: HM[hsel].at[0], y: HM[hsel].at[1] + (hgo ? 6 : 66), z: hgo ? 5 : 1.8 } : { x: 195 + (still ? 0 : Math.sin(t / 5200) * 7), y: 400 + (still ? 0 : Math.cos(t / 6100) * 6), z: 1.03 }, e = still ? 1 : 1 - Math.exp(-dt * 3.6); for (const q in HC) HC[q] += (to[q] - HC[q]) * e; const z = k * HC.z;
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0c0a0c'; g.fillRect(0, 0, Wd, Hd); g.setTransform(dpr * z, 0, 0, dpr * z, dpr * (Wd / 2 - HC.x * z), dpr * (Hd / 2 - HC.y * z)); if (IMG.home_g.complete) g.drawImage(IMG.home_g, -70, -20, 530, 900); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55 + (still ? 0 : .35 * Math.sin(t / 700)); if (IMG.home_l.complete) g.drawImage(IMG.home_l, -70, -20, 530, 900); g.restore();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#0c0a0c'; g.fillRect(0, 0, Wd, Hd); g.setTransform(dpr * z, 0, 0, dpr * z, dpr * (Wd / 2 - HC.x * z), dpr * (Hd / 2 - HC.y * z)); if (IMG.home_g.ok) draw(g, 'home_g', -70, -20, 530, 900); g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55 + (still ? 0 : .35 * Math.sin(t / 700)); if (IMG.home_l.ok) draw(g, 'home_l', -70, -20, 530, 900); g.restore();
   const q = [[430, () => { hglow(g, 195, 386, 76, '#ffd98a', .38 + .12 * Math.sin(t / 500)); put(g, 'throne', 195, 448, 84); }]];
   HA.forEach((r, i) => { const [x, y] = HM[r].at; q.push([y, () => { hglow(g, x, y - 16, 60, HM[r].glow, (hsel === r ? .7 : .4) * (.8 + .2 * Math.sin(t / 600 + i))); put(g, r + '_hall3', x, y + 26, 88); }]);
     for (let n = 0; n < 3; n++) { const f = still ? .2 + n * .25 : (t / 13000 + n * .31 + i * .23) % 1, dx = 195 - x, dy = 420 - y, L = Math.hypot(dx, dy), s = 40 + f * (L - 76), px = x + dx / L * s + (n % 2 ? 7 : -7), py = y + 20 + dy / L * s + (n % 3) * 4; if (f > .93) continue; q.push([py, () => { g.globalAlpha = Math.min(1, f * 9, (.93 - f) * 14); unit(g, r + '_' + UK[n % 3], px, py, n % 3 === 1 ? 31 : 27, dx < 0, 'walk', t, n * 1.4); g.globalAlpha = 1; }]); } });
@@ -581,7 +595,7 @@ let hl = 0; function drawPick(t) { const c = $('pc'), b = c.getBoundingClientRec
   if (!still) { for (let i = 0; i < 5; i++) { const n = Math.floor(t / 330 + i * .37), f = (t / 330 + i * .37) % 1, a = hash(n, i) * 6.28, x = 195 + Math.cos(a) * 40, y = 432 + Math.sin(a) * 22; g.strokeStyle = `rgba(255,232,180,${1 - f})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x - 6 * f, y - 6 * f); g.lineTo(x + 6 * f, y + 6 * f); g.stroke(); }
     for (let i = 0; i < 40; i++) { const r = ['bug', 'demon', 'elf', 'yao', 'mech'][i % 5], [cx, cy] = HM[r].at, dm = r === 'demon', f = (t / (dm ? 3200 : 6500) + hash(i, 1)) % 1; g.globalAlpha = Math.sin(f * 3.14) * .9; g.fillStyle = HM[r].glow; g.beginPath(); g.arc(cx + (hash(i, 2) - .5) * 190 + Math.sin(t / 900 + i) * 8, cy + (hash(i, 3) - .5) * 120 - f * (dm ? 70 : 22), .8 + hash(i, 4), 0, 7); g.fill(); } g.globalAlpha = 1;
     for (let i = 0; i < 5; i++) { const f = (t / 16000 + i * .013) % 1, x = -40 + f * 480, y = 640 - f * 150 + (i % 3) * 9, w = Math.sin(t / 110 + i) * 3; g.strokeStyle = '#1a1512'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x - 5, y - w); g.lineTo(x, y); g.lineTo(x + 5, y - w); g.stroke(); } }
-  if (IMG.home_c.complete) for (let i = 0; i < 5; i++) { const f = still ? .2 * i : (t / 60000 + i * .21) % 1, x = -330 + f * 900, y = [60, 290, 470, 640, 160][i], w = 260 + i * 24; g.globalAlpha = (hsel ? .16 : .5) * (1 - out); g.drawImage(IMG.home_c, x, y, w, w * .5); } g.globalAlpha = 1;
+  if (IMG.home_c.ok) for (let i = 0; i < 5; i++) { const f = still ? .2 * i : (t / 60000 + i * .21) % 1, x = -330 + f * 900, y = [60, 290, 470, 640, 160][i], w = 260 + i * 24; g.globalAlpha = (hsel ? .16 : .5) * (1 - out); draw(g, 'home_c', x, y, w, w * .5); } g.globalAlpha = 1;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); const v = g.createLinearGradient(0, 0, 0, Hd), D = a => `rgba(12,9,10,${a * (1 - out)})`; v.addColorStop(0, D(.88)); v.addColorStop(.2, D(0)); v.addColorStop(hsel ? .48 : .74, D(0)); v.addColorStop(hsel ? .68 : 1, D(.93)); v.addColorStop(1, D(.96)); g.fillStyle = v; g.fillRect(0, 0, Wd, Hd);
   g.globalAlpha = 1 - out; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.shadowColor = '#000c'; g.shadowBlur = 10; g.fillStyle = '#fbf3e2'; g.font = `900 ${Math.min(56, Wd * .13)}px ${SF}`; g.fillText(TITLE, Wd / 2, 84); if (!hsel) HA.forEach(r => { g.font = `900 ${20 * k}px ${SF}`; g.fillText(RACE[r].n, Wd / 2 + (HM[r].at[0] - HC.x) * z, Hd / 2 + (HM[r].at[1] - HC.y) * z + 46 * k); }); g.shadowBlur = 0;
   if (hsel) { const top = $('pbt').offsetTop - 10, a = still ? 1 : Math.min(1, (t - hT) / 450), q = Math.min(1.25, Wd / 390, top / 480); g.globalAlpha = a * (1 - out); UK.forEach((u, i) => unit(g, hsel + '_' + u, Wd * [.15, .39, .63, .86][i], top, [96, 106, 94, 86][i] * q, false, 'idle', t, i * 1.3)); } g.globalAlpha = 1;
@@ -589,7 +603,9 @@ let hl = 0; function drawPick(t) { const c = $('pc'), b = c.getBoundingClientRec
 
 // —— 主循环 ——
 let last = performance.now(), acc = 0, tick = 0, sv = 0;
-function loop(now) {
+let errN = 0;
+function loop(now) { requestAnimationFrame(loop); try { frame(now); } catch (e) { if (errN++ < 5) console.error(e); for (const c of [X, $('fc').getContext('2d')]) { for (let i = 0; i < 8; i++) c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.filter = 'none'; c.setLineDash([]); } } }
+function frame(now) {
   const dt = Math.min(.25, (now - last) / 1000); last = now;
   if (!W) drawPick(now); else {
     if (!paused && !FR && !document.hidden) { acc += dt * speed; const lim = 5; let n = 0; while (acc >= .5 && n++ < 40) { const d = Math.min(lim, acc); G.step(W, d); acc -= d; } }
@@ -597,10 +613,10 @@ function loop(now) {
     if (FR) drawFight(now); else if (tab === 'city') drawCity(now); else if (tab === 'map') drawMap(now);
     if (now - tick > 500) { tick = now; ui(); if (sheetFn && !dragging() && !$('sheet').contains(document.activeElement)) sheetFn(); if (now - sv > 5000) { sv = now; save(); } if (W.over && !W.told) { W.told = 1; paused = true; const o = W.cities[W.over.o]; open_(() => `<h2>${W.over.o === 0 ? '你成为大陆之主' : esc(o.name) + ' 夺得天下'}</h2><p>${RACE[o.race].n}守满了古王座。用时 ${dur(W.over.t)}，你打赢 ${me.st.win} 场，击杀 ${f(me.st.kill)}。</p><button class="go" style="width:100%" ${on('again', () => { try { localStorage.removeItem(KEY); } catch (e) {} W = null; close(); pick(); })}>再来一局</button><button style="width:100%;margin-top:8px" ${on('keep', close)}>继续看看</button>`); } }
   }
-  requestAnimationFrame(loop);
 }
-addEventListener('visibilitychange', () => { if (document.hidden) save(); else if (W) last = performance.now(); });
-size(); const boot = d => { if (d && d.W) { begin(d); go('city'); } else { hsave = load(); pick(); } requestAnimationFrame(loop); };
+addEventListener('visibilitychange', () => { if (document.hidden) save(); else { last = performance.now(); ground = null; } });
+cv.addEventListener('contextrestored', () => { ground = null; pat = null; });   // 手机切回来时重画
+size(); const boot = async d => { const t0 = Date.now(), L = $('ld'); while (ldN < ldAll && Date.now() - t0 < 12000) { L.firstChild.textContent = '载入中 ' + Math.floor(ldN / ldAll * 100) + '%'; await new Promise(r => setTimeout(r, 60)); } L.remove(); if (d && d.W) { begin(d); go('city'); } else { hsave = load(); pick(); } requestAnimationFrame(loop); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => W ? { W, at: Date.now(), speed, tut } : {}); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 window.DBG = { cam, fight, choose, HM, get W() { return W; }, go, bld, siteSheet, setup, G };
 }
