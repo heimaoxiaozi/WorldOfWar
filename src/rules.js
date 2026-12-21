@@ -135,42 +135,45 @@ const cut0 = (a, b) => { const o = {}; for (const k of [...UK, 'm']) { const n =
 const cut = (u, f) => { const o = {}; for (const k of [...UK, 'm']) if (u[k]) { const x = Math.min(u[k], Math.round(u[k] * f)); if (x) o[k] = x; } return o; };
 
 // —— 世界 ——
-const VER = 3, N = 60, C0 = 30, RING = 10;   // 60×60；换尺寸要加 VER，旧存档才不会读错
+const VER = 3; let N = 60, C0 = 30, RING = 10;   // 地图大小跟着世界走：旧存档没有 w.n，就是 60×60；新局 120×120
+const useMap = w => { N = w.n || 60; C0 = N / 2; RING = w.ring || 10; if (root.G) root.G.N = N; return w; }, big = () => N > 60;
 const inner = (x, y) => Math.max(Math.abs(x - C0), Math.abs(y - C0)) < RING;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const GUARD = { node: [0, 8, 32, 110, 260, 560], camp: [0, 11, 42, 120, 300, 650], pass: 200, throne: 900 };
 const BONUS = [0, 450, 1100, 2400, 4600, 8000];   // 资源点每小时
 const LOOT = [0, 320, 900, 2400, 5500, 11000];  // 营地战利品（每种资源）
-const NAMES = { human: ['河谷城', '白垣城'], bug: ['千足巢', '暗蜜巢'], demon: ['灰烬殿', '赤渊城'], elf: ['银叶林', '晨露庭'], yao: ['昆吾山', '招摇谷'], mech: ['零号基地', '坠星港'], sea: ['碧澜湾', '沉珠城'], tomb: ['金沙陵', '日蚀墓'] };
+const NAMES = { human: ['河谷城', '白垣城', '灰桥镇'], bug: ['千足巢', '暗蜜巢', '枯茧谷'], demon: ['灰烬殿', '赤渊城', '断角堡'], elf: ['银叶林', '晨露庭', '长青泽'], yao: ['昆吾山', '招摇谷', '青丘岭'], mech: ['零号基地', '坠星港', '七号熔炉'], sea: ['碧澜湾', '沉珠城'], tomb: ['金沙陵', '日蚀墓'] };
 function mix(R, n) { const m = UK.slice(0, 3)[Math.floor(R() * 3)], u = {}; for (const k of ['s', 'h', 'b']) u[k] = Math.round(n * (k === m ? .7 : .15)); return u; }
 function newCity(id, race, x, y, ai, name) {
   return { id, race, x, y, ai, name, res: { g: 900, w: 900, c: 900, i: 800 }, lv: { hall: 1, store: 1, bar: 0, wall: 0, mkt: 0, spec: 0, g: 1, w: 1, c: 1, i: 1 },
     jobB: null, jobF: null, train: null, u: { s: 12, h: 0, b: 8, x: 0, m: 0 }, merc: 0, eggs: 0, gens: [{ i: 0, xp: 0, busy: 0, hurt: 0 }], shield: 3 * 3600, hit: {}, grudge: {}, next: 60 + id * 17, born: 0, st: { win: 0, lose: 0, kill: 0 } };
 }
-function newWorld(seed, race, name) {
-  const R = rng(seed), w = { v: VER, seed, t: 0, cities: [], sites: [], marches: [], reports: [], log: [], mid: 1, rid: 1, over: null, hold: {}, seen: {}, terrain: [], rs: Math.floor(R() * 1e9) };
-  const spots = [[30, 53], [47, 47], [53, 30], [47, 13], [30, 7], [13, 13], [7, 30], [13, 47]];   // 围成一圈，离王座一样远
-  const act = root.G.ACTIVE || RID, ex = act.filter(q => q !== race); for (let i = ex.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ex[i], ex[j]] = [ex[j], ex[i]]; } let rest = act.concat(ex.slice(0, 8 - act.length)); if (race) { rest.splice(rest.indexOf(race), 1); }
+function newWorld(seed, race, name, opt = {}) {
+  const M = Math.max(3, Math.min(13, opt.foes || 9)) + 1;
+  const R = rng(seed), w = { v: VER, n: 120, ring: 14, seed, t: 0, cities: [], sites: [], marches: [], reports: [], log: [], mid: 1, rid: 1, over: null, hold: {}, seen: {}, terrain: [], rs: Math.floor(R() * 1e9) };
+  useMap(w); const RR = Math.max(28, Math.min(47, 12 / Math.sin(Math.PI / M))), spots = Array.from({ length: M }, (_, i) => { const a = Math.PI / 2 - i * 2 * Math.PI / M; return [Math.round(C0 + Math.cos(a) * RR), Math.round(C0 + Math.sin(a) * RR)]; });   // 围成一圈，离王座一样远；自己在最下面
+  const act = root.G.ACTIVE || RID, ex = act.filter(q => q !== race); for (let i = ex.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ex[i], ex[j]] = [ex[j], ex[i]]; } let rest = act.slice(); while (rest.length < M) rest = rest.concat(ex.slice(0, M - rest.length)); if (rest.length > M) { rest = [race || act[0]].concat(ex).slice(0, M); } if (race) { rest.splice(rest.indexOf(race), 1); }
   for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
   const used = {}; if (race) { used[race] = 1; }
-  spots.forEach((p, i) => { const r = i === 0 && race ? race : rest.shift(); const nm = NAMES[r][(used[r] = (used[r] || 0) + (i === 0 && race ? 0 : 1)) - 1] || NAMES[r][0]; w.cities.push(newCity(i, r, p[0], p[1], !(i === 0 && race), i === 0 && race ? (name || '我的城') : nm)); });
+  spots.forEach((p, i) => { const r = i === 0 && race ? race : rest.shift(); const nm = NAMES[r][((used[r] = (used[r] || 0) + (i === 0 && race ? 0 : 1)) - 1) % NAMES[r].length] || NAMES[r][0]; w.cities.push(newCity(i, r, p[0], p[1], !(i === 0 && race), i === 0 && race ? (name || '我的城') : nm)); });
   if (race) used[race] = 0;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const d = Math.max(Math.abs(x - C0), Math.abs(y - C0)); let k = R() < .13 ? 'f' : 'p'; if (d === RING) k = 'm'; w.terrain.push(k); }
   const taken = new Set(w.cities.map(c => c.x + ',' + c.y));
   const free = (f) => { for (let q = 0; q < 900; q++) { const x = 1 + Math.floor(R() * (N - 2)), y = 1 + Math.floor(R() * (N - 2)), k = x + ',' + y; if (!taken.has(k) && f(x, y) && ![...taken].some(s => { const [a, b] = s.split(',').map(Number); return Math.max(Math.abs(a - x), Math.abs(b - y)) < 2; })) { taken.add(k); return [x, y]; } } return null; };
   const site = (type, x, y, lv, o = {}) => { const g = type === 'node' || type === 'camp' ? GUARD[type][lv] : GUARD[type]; w.sites.push(Object.assign({ id: w.sites.length, type, x, y, lv, owner: -1, g: mix(R, g), gar: null, since: 0, back: 0 }, o)); };
   for (const [x, y, n] of [[C0, C0 - RING, '北关'], [C0 + RING, C0, '东关'], [C0, C0 + RING, '南关'], [C0 - RING, C0, '西关']]) { site('pass', x, y, 3, { n }); taken.add(x + ',' + y); }
-  site('throne', C0, C0, 3, { n: '古王座' }); taken.add(C0 + ',' + C0);
+  site('throne', C0, C0, 3, { n: '古王座' }); taken.add(C0 + ',' + C0);   // 古王座一定是第 5 个（sites[4]）
+  if (M > 7) for (const [x, y, n] of [[C0 + RING, C0 - RING, '东北关'], [C0 + RING, C0 + RING, '东南关'], [C0 - RING, C0 + RING, '西南关'], [C0 - RING, C0 - RING, '西北关']]) { site('pass', x, y, 3, { n }); taken.add(x + ',' + y); }
   // 每座城附近公平放置：2 个一级点、2 个二级点、2 个三级点、4 个营地
   for (const c of w.cities) { const near = (a, b) => (x, y) => !inner(x, y) && Math.max(Math.abs(x - C0), Math.abs(y - C0)) !== RING && dist(c, { x, y }) >= a && dist(c, { x, y }) <= b;
-    [['node', 1, 2, 4.5], ['node', 1, 2, 5], ['node', 2, 3, 7], ['camp', 1, 2, 4.5], ['camp', 2, 3, 7], ['node', 2, 4, 8], ['node', 3, 6, 11], ['node', 3, 6, 11], ['camp', 2, 5, 9], ['camp', 3, 6, 11]].forEach(([t, l, a, b], j) => { const p = free(near(a, b)); if (p) site(t, p[0], p[1], l, t === 'node' ? { res: RES[(j + c.id) % 4] } : {}); }); }
+    [['node', 1, 2, 4.5], ['node', 1, 2, 5], ['node', 2, 3, 7], ['camp', 1, 2, 4.5], ['camp', 2, 3, 7], ['node', 2, 4, 8], ['node', 3, 6, 11], ['node', 3, 6, 11], ['camp', 2, 5, 9], ['camp', 3, 6, 11], ['node', 1, 4, 9], ['node', 2, 7, 13], ['node', 2, 7, 13], ['node', 3, 9, 15], ['node', 3, 9, 15], ['node', 4, 11, 17], ['camp', 3, 9, 15], ['camp', 4, 11, 17]].forEach(([t, l, a, b], j) => { const p = free(near(a, b)); if (p) site(t, p[0], p[1], l, t === 'node' ? { res: RES[(j + c.id) % 4] } : {}); }); }
   // 两城之间的荒野：四级点和强营地，谁抢到算谁的；内圈：最肥的五级点
   const wild = (x, y) => !inner(x, y) && Math.max(Math.abs(x - C0), Math.abs(y - C0)) !== RING && w.cities.every(c => dist(c, { x, y }) > 7);
-  for (let j = 0; j < 20; j++) { const p = free(wild); if (p) site('node', p[0], p[1], 4, { res: RES[j % 4] }); }
-  for (let j = 0; j < 16; j++) { const p = free(wild); if (p) site('camp', p[0], p[1], j < 10 ? 3 : 4); }
-  for (let j = 0; j < 12; j++) { const p = free(inner); if (p) site('node', p[0], p[1], j < 4 ? 4 : 5, { res: RES[j % 4] }); }
-  for (let j = 0; j < 4; j++) { const p = free(inner); if (p) site('camp', p[0], p[1], 5); }
+  for (let j = 0; j < 64; j++) { const p = free(wild); if (p) site('node', p[0], p[1], j % 3 ? 4 : j % 2 ? 3 : 5, { res: RES[j % 4] }); }
+  for (let j = 0; j < 40; j++) { const p = free(wild); if (p) site('camp', p[0], p[1], j < 14 ? 3 : j < 32 ? 4 : 5); }
+  for (let j = 0; j < 20; j++) { const p = free(inner); if (p) site('node', p[0], p[1], j < 4 ? 4 : 5, { res: RES[j % 4] }); }
+  for (let j = 0; j < 7; j++) { const p = free(inner); if (p) site('camp', p[0], p[1], 5); }
   if (race) reveal(w);
   return w;
 }
@@ -182,21 +185,21 @@ const inSight = (w, p) => { const c = w.cities[0]; const al = w.ally ? w.ally.c 
 
 const owned = (w, id) => w.sites.filter(s => s.owner === id);
 const nodes = (w, id) => w.sites.filter(s => s.owner === id && s.type === 'node').length;   // 关隘和王座不占名额
-const siteCap = c => Math.floor(1 + eff(c) + Math.max(0, eff(c) - 4)) + (c.capX || 0) + (has(c, 'claim') ? 2 : 0);
-const slots = c => Math.min(5, Math.ceil(c.lv.hall / 2));
+const siteCap = c => Math.floor(1 + eff(c) + Math.max(0, eff(c) - (big() ? 3 : 4)) * (big() ? 2.6 : 1)) + (c.capX || 0) + (has(c, 'claim') ? 2 : 0);
+const slots = c => Math.min(big() ? 7 : 5, Math.ceil(c.lv.hall / 2));
 // —— 小城 ——  建在自己占下的资源点上：s.town = { k: farm|camp|fort, lv, job, train, ab }
 const TOWN = { farm: { n: '粮仓', d: '附近 5 格内你的资源点产量增加，还能多占资源点' }, camp: { n: '军营', d: '在当地练兵，部队可以直接从这里出发' }, fort: { n: '要塞', d: '城墙和守军都特别强，适合挡在前线' } };
 const TOWN_MAX = 3, TOWN_NEAR = 4, TOWN_FAR = 9, FARM_R = 5, FOLD_R = 4, FOLD_T = 600;
 const towns = (w, id) => w.sites.filter(s => s.town && s.owner === id), townOn = s => !!(s && s.town && s.town.lv > 0 && s.owner >= 0);
-const townCap = c => c.lv.hall >= 13 ? 3 : c.lv.hall >= 10 ? 2 : c.lv.hall >= 7 ? 1 : 0, townNext = c => [7, 10, 13][townCap(c)];
+const TOWN_AT = () => big() ? [6, 7, 8, 9, 10, 11, 13, 15] : [7, 10, 13], townCap = c => TOWN_AT().filter(h => c.lv.hall >= h).length, townNext = c => TOWN_AT()[townCap(c)], townMax = () => TOWN_AT().length;   // 小城上限：大地图 8 座
 const farmMul = lv => [0, .25, .35, .45][lv], farmCap = lv => [0, 2, 3, 4][lv], campMul = lv => [0, .5, .7, .9][lv];
 const townDef = t => t.k === 'fort' ? { wall: .2 + .15 * t.lv, base: 200 + 400 * t.lv } : { wall: .1 * t.lv, base: 100 + 150 * t.lv };
-const townCost = (w, c, s) => { const v = s.town ? [0, 8000, 18000][s.town.lv] : [5000, 10000, 16000][Math.min(2, towns(w, c.id).length)]; const q = Math.round(v * (has(c, 'm_town') ? .7 : 1)); return [q, q, q, q]; };
+const townCost = (w, c, s) => { const v = s.town ? [0, 8000, 18000][s.town.lv] : [5000, 10000, 16000, 24000, 34000, 46000, 60000, 76000][Math.min(7, towns(w, c.id).length)]; const q = Math.round(v * (has(c, 'm_town') ? .7 : 1)); return [q, q, q, q]; };
 const townSecs = (w, c, s) => (s.town ? [0, 2400, 4800][s.town.lv] : [1200, 2400, 3600][Math.min(2, towns(w, c.id).length)]) * (has(c, 'm_town') ? .5 : 1);
 function townWhy(w, c, id) {
   const s = w.sites[id], hall = RACE[c.race].b.hall; if (s.owner !== c.id) return '这里不是你的'; if (s.type !== 'node') return '只能建在资源点上';
   if (s.town) { if (s.town.job) return '小城正在施工'; if (s.town.lv >= TOWN_MAX) return '已到最高级'; const h = s.town.lv === 1 ? 10 : 14; if (c.lv.hall < h) return hall + '到 ' + h + ' 级才能升'; }
-  else { if (s.lv < 2) return '要 2 级以上的资源点'; const d = dist(c, s); if (d < TOWN_NEAR) return '离主城太近'; if (d > TOWN_FAR) return '离主城太远，要在 ' + TOWN_FAR + ' 格内'; if (towns(w, c.id).length >= townCap(c)) return townCap(c) >= 3 ? '小城最多 3 座' : hall + '到 ' + townNext(c) + ' 级可建下一座'; if (towns(w, c.id).some(t => dist(t, s) < 3)) return '离另一座小城太近'; }
+  else { if (s.lv < 2) return '要 2 级以上的资源点'; const d = dist(c, s); const ts = towns(w, c.id); if (d < TOWN_NEAR) return '离主城太近'; if (d > TOWN_FAR && !(big() && ts.some(t => townOn(t) && dist(t, s) <= TOWN_FAR))) return big() ? '太远了，要在主城或自己小城的 ' + TOWN_FAR + ' 格内' : '离主城太远，要在 ' + TOWN_FAR + ' 格内'; if (towns(w, c.id).length >= townCap(c)) return townCap(c) >= townMax() ? '小城最多 ' + townMax() + ' 座' : hall + '到 ' + townNext(c) + ' 级可建下一座'; if (towns(w, c.id).some(t => dist(t, s) < 3)) return '离另一座小城太近'; }
   const m = townCost(w, c, s); if (m.some(v => v > cap(c))) return '先升级' + RACE[c.race].b.store; return can(c.res, m) ? null : '资源不够';
 }
 function townBuild(w, c, id, k) { const y = townWhy(w, c, id); if (y) return y; const s = w.sites[id]; if (!s.town && !TOWN[k]) return '请选小城类型'; const m = townCost(w, c, s), t = townSecs(w, c, s); pay(c.res, m); if (!s.town) s.town = { k, lv: 0, job: null, train: null, ab: null }; s.town.job = { to: s.town.lv + 1, end: w.t + t, total: t }; return null; }
@@ -266,7 +269,7 @@ const EV_LEN = { drought: 7200, storm: 5400, quake: 3600, meteor: 7200, beast: 5
 const evNow = (w, k) => { const e = w.wev; return e && e.k === k && w.t >= e.t0 && w.t < e.t1 ? e : null; }, evAt = (w, k, p) => { const e = evNow(w, k); return !!e && dist(e, p) <= e.r; };
 const beastNeed = s => Math.ceil(GUARD.node[s.lv] * .4);
 function evStart(w, k, at) { const id = (w.wevN || 0) + 1, T = w.t, wait = k === 'meteor' || k === 'riot' ? 0 : 1800, e = { id, k, t0: T + wait, t1: T + wait + EV_LEN[k] };
-  if (k === 'drought' || k === 'quake' || k === 'beast') { const c = at || w.cities[Math.floor(R_(w) * w.cities.length)]; Object.assign(e, { x: c.x + (C0 - c.x) * .2, y: c.y + (C0 - c.y) * .2, r: k === 'beast' ? 11 : 12 }); }
+  if (k === 'drought' || k === 'quake' || k === 'beast') { const near = w.cities[0].ai ? null : R_(w) < .4 ? w.cities[[0, 1, w.cities.length - 1][Math.floor(R_(w) * 3)]] : null, c = at || near || w.cities[Math.floor(R_(w) * w.cities.length)]; Object.assign(e, { x: c.x + (C0 - c.x) * .2, y: c.y + (C0 - c.y) * .2, r: k === 'beast' ? 11 : 12 }); }
   if (k === 'meteor') { const L = w.sites.filter(s => s.type === 'camp' && s.lv >= 2 && s.lv <= (T > 12 * 3600 ? 4 : 3) && !inner(s.x, s.y)); if (!L.length) return null; const s = at || L[Math.floor(R_(w) * L.length)]; s.back = 0; s.met = e.t1; s.g = mix(() => R_(w), GUARD.camp[s.lv]); Object.assign(e, { x: s.x, y: s.y, s: s.id }); if (!w.cities[0].ai) open(w, s, 3); }
   if (k === 'riot') { const c = at || w.cities.slice().sort((a, b) => might(w, b) - might(w, a))[Math.floor(R_(w) * 3)]; Object.assign(e, { x: c.x, y: c.y, c: c.id }); }
   w.wevN = id; w.wev = e; return e; }
@@ -295,16 +298,23 @@ const calm = (w, o) => { if (shaky(w, o)) { w.ally.sh = 0; w.ally.calm = w.t + 3
 function giftWhy(w, c, o) { if (favOf(o) >= 100 && !shaky(w, o)) return '好感已满'; if (!shaky(w, o) && o.gft > w.t) return Math.ceil((o.gft - w.t) / 60) + ' 分钟后才能再送'; const m = giftCost(w, c, o); return RES.some(k => c.res[k] < m) ? '资源不够' : null; }
 function gift(w, c, o) { const y = giftWhy(w, c, o); if (y) return y; const m = giftCost(w, c, o); RES.forEach(k => give(c, o, k, m)); fav(o, giftFav(o)); o.gn = giftN(w, o) + 1; o.gnT = w.t; o.gft = w.t + 3600; o.grudge[c.id] = Math.max(0, (o.grudge[c.id] || 0) - 1); calm(w, o); return null; }
 // 要求 o.wish：res 送一种资源、men 送兵、foe 打他的仇家、camp 清营地；完成好感 +18，一小时后换新的；每完成一次数量多 15%
-const WISH_W = { human: { res: 3, men: 2, foe: 2, camp: 3, r: ['g', 'i'] }, bug: { res: 5, men: 1, foe: 2, camp: 2, r: ['g', 'g', 'w'] }, demon: { res: 1, men: 5, foe: 3, camp: 1, r: ['i', 'c'] }, elf: { res: 3, men: 1, foe: 2, camp: 4, r: ['w', 'g'] }, yao: { res: 2, men: 1, foe: 5, camp: 2, r: ['c', 'g'] }, mech: { res: 5, men: 1, foe: 2, camp: 2, r: ['i', 'i', 'c'] } }, WISH_FAV = 18;
-function wishNew(w, o) { const c = w.cities[0], q = WISH_W[o.race] || WISH_W.human, up = 1 + .15 * (o.wn || 0), foes = w.cities.filter(x => x !== o && x.id !== 0 && !allied(w, 0, x.id)).sort((a, b) => (o.grudge[b.id] || 0) - (o.grudge[a.id] || 0));
+const WISH_W = { human: { res: 3, men: 2, foe: 2, camp: 3, r: ['g', 'i'] }, bug: { res: 5, men: 1, foe: 2, camp: 2, r: ['g', 'g', 'w'] }, demon: { res: 1, men: 5, foe: 3, camp: 1, r: ['i', 'c'] }, elf: { res: 3, men: 1, foe: 2, camp: 4, r: ['w', 'g'] }, yao: { res: 2, men: 1, foe: 5, camp: 2, r: ['c', 'g'] }, mech: { res: 5, men: 1, foe: 2, camp: 2, r: ['i', 'i', 'c'] } }, WISH_FAV = 25;
+function wishNew(w, o) { const c = w.cities[0], q = WISH_W[o.race] || WISH_W.human, up = 1 + .15 * (o.wn || 0), foes = w.cities.filter(x => x !== o && x.id !== 0 && met(w, x) && !peace(w, 0, x.id)).sort((a, b) => (o.grudge[b.id] || 0) - (o.grudge[a.id] || 0));
   const L = ['res', 'men', 'foe', 'camp'].filter(k => k !== (o.wish && o.wish.k) && (k !== 'foe' || c.lv.hall >= 4 && foes.length) && (k !== 'men' || c.lv.bar)); let x = R_(w) * L.reduce((a, k) => a + q[k], 0), k = L[0]; for (const l of L) { x -= q[l]; if (x <= 0) { k = l; break; } }
   const W = { k, t: w.t }; if (k === 'res') { W.r = q.r[Math.floor(R_(w) * q.r.length)]; W.n = Math.max(200, Math.round(Math.min(cap(c) * .7, avgRate(w, c) * 1.6 * up) / 50) * 50); } if (k === 'men') { W.u = ['s', 'h', 'b'][Math.floor(R_(w) * 3)]; W.n = Math.max(5, Math.round(sum(allUnits(w, c)) * Math.min(.3, .1 * up))); } if (k === 'foe') W.o = foes[0].id; if (k === 'camp') { W.lv = Math.max(1, Math.min(4, Math.floor(c.lv.hall / 3))); } o.wish = W; return W; }
+// 遇到过才算认识：看见过他的城、交过手，或开局一小时后离得最近的两家
+const met = (w, c) => !!c.met || !!w.seen[c.x + c.y * N];
+const ASK_T = 3600, DO_T = 3 * 3600, WISH_NO = 5, WISH_BAD = 15;
 const wishOf = (w, o) => o.wish && !o.wish.ok ? o.wish : null;
 function wishDone(w, o) { o.wish.ok = w.t; o.wn = (o.wn || 0) + 1; fav(o, WISH_FAV); o.grudge[0] = Math.max(0, (o.grudge[0] || 0) - 2); if (!calm(w, o)) say(w, o, 'wish', 1); }
-function wishWhy(w, c, o) { const q = wishOf(w, o); if (!q) return '没有要求'; if (q.k === 'res') return c.res[q.r] < q.n ? '资源不够' : null; if (q.k === 'men') return (c.u[q.u] || 0) < q.n ? '主城的兵不够' : null; return '打完就算完成'; }
+function wishEnd(w, o, n, k) { if (n) fav(o, -n); o.wish = { ok: w.t, no: 1, k: o.wish.k }; if (k) say(w, o, k, 1); }
+function wishAns(w, o, yes) { const q = wishOf(w, o); if (!q || q.acc) return '没有要回答的'; if (yes) { q.acc = 1; q.end = w.t + DO_T; } else wishEnd(w, o, WISH_NO, 'nope'); return null; }
+function wishWhy(w, c, o) { const q = wishOf(w, o); if (!q) return '没有要求'; if (!q.acc) return '还没答应'; if (q.k === 'res') return c.res[q.r] < q.n ? '资源不够' : null; if (q.k === 'men') return (c.u[q.u] || 0) < q.n ? '主城的兵不够' : null; return '打完就算完成'; }
 function wishGive(w, c, o) { const y = wishWhy(w, c, o); if (y) return y; const q = o.wish; if (q.k === 'res') give(c, o, q.r, q.n); else { c.u[q.u] -= q.n; o.u[q.u] = (o.u[q.u] || 0) + q.n; } wishDone(w, o); return null; }
-function wishHit(w, foe, camp) { for (const o of w.cities) { const q = o.ai && wishOf(w, o); if (q && (q.k === 'foe' && q.o === foe || q.k === 'camp' && camp >= q.lv)) wishDone(w, o); } }
-function stepWish(w) { if (w.cities[0].ai) return; for (const o of w.cities) if (o.ai && (!o.wish || o.wish.ok && w.t - o.wish.ok > 3600 || !o.wish.ok && w.t - o.wish.t > 5 * 3600 || o.wish.k === 'foe' && !o.wish.ok && allied(w, 0, o.wish.o))) wishNew(w, o); }
+function wishHit(w, foe, camp) { for (const o of w.cities) { const q = o.ai && wishOf(w, o); if (q && q.acc && (q.k === 'foe' && q.o === foe || q.k === 'camp' && camp >= q.lv)) wishDone(w, o); } }
+function stepWish(w) { const me = w.cities[0]; if (me.ai) return; if (w.t > 3600 && !w.nb) { w.nb = 1; w.cities.filter(c => c.ai).sort((a, b) => dist(me, a) - dist(me, b)).slice(0, 2).forEach(c => c.met = 1); }
+  let on = 0; for (const o of w.cities) { if (!o.ai || !wishOf(w, o)) continue; const q = o.wish; if (q.k === 'foe' && peace(w, 0, q.o)) { wishEnd(w, o, 0); continue; } if (q.acc ? w.t > q.end : w.t > q.t + ASK_T) { wishEnd(w, o, q.acc ? WISH_BAD : WISH_NO, q.acc ? 'fail' : 'nope'); continue; } on++; }
+  if (w.nextWish == null) w.nextWish = Math.max(w.t + 600, 4500); if (on >= 2 || w.t < w.nextWish) return; const L = w.cities.filter(o => o.ai && met(w, o) && !wishOf(w, o) && !(o.wish && w.t - o.wish.ok < 3600)); w.nextWish = w.t + 2400 + R_(w) * 2400; if (!L.length) return; const o = L[Math.floor(R_(w) * L.length)]; wishNew(w, o); say(w, o, 'ask', 1); }
 function allyWhy(w, c, o) { if (w.ally) return w.ally.c === o.id ? '已经是盟友' : '同时只能有一个盟友'; if (c.lv.hall < 5) return '你的主城要 5 级'; if (o.lv.hall < 5) return '他还没升到 5 级'; if (favOf(o) < FAV_AT) return '好感要 ' + FAV_AT; if ((o.grudge[c.id] || 0) >= 1) return '他还记着仇，先等他消气'; if (w.sites[4].owner === c.id || coOn(w) === o.id) return '有一方快赢了，现在不谈结盟'; return null; }
 function ally(w, c, o) { const y = allyWhy(w, c, o); if (y) return y; w.ally = { c: o.id, since: w.t, aid: w.t, sh: 0, calm: w.t + 2 * 3600, chk: w.t }; w.marches.forEach(m => { if (!m.home && !m.dead && (m.o === 0 || m.o === o.id) && m.mode === 'atk' && allied(w, m.o, ownerOf(w, m.to))) goHome(w, m); }); note(w, '你和' + o.name + '结盟了'); say(w, o, 'ally', 1); return null; }
 function aidWhy(w, o) { if (!allied(w, 0, o.id)) return '不是盟友'; if (w.ally.sh) return '他现在不肯帮忙'; if (w.ally.aid > w.t) return Math.ceil((w.ally.aid - w.t) / 60) + ' 分钟后才能再请'; return aidUnits(w, o) ? null : '他现在也缺兵'; }
@@ -396,7 +406,7 @@ function arrive(w, m) {
   let back2 = null; if (fc && !r.win && has(fc, 'y_soul')) { back2 = cut(lostA, charm(fc)); delete back2.m; if (!has(fc, 'y_fox')) delete back2.x; fc.chm = (fc.chm || 0) + sum(back2); }
   const back = bury(w, c, lostA); if (m.to.k === 'city' ? t.race === 'tomb' : t.owner >= 0 && w.cities[t.owner].race === 'tomb') bury(w, m.to.k === 'city' ? t : w.cities[t.owner], lostD);
   const foe = m.to.k === 'city' ? t.id : t.owner; let loot = null, took = false; const lk = a.sk && a.sk.k === 'loot' && (a.sk.on === 'any' || a.sk.on === (m.to.k === 'city' ? 'city' : t.type) || a.sk.on === 'rich' && m.to.k === 'city' && might(w, t) > might(w, c)) ? 1 + a.sk.v : 1; if (lk > 1 && r.win && (m.to.k === 'city' || t.type === 'camp')) sa = a.sk.n;
-  if (foe >= 0) { w.cities[foe].grudge[m.o] = (w.cities[foe].grudge[m.o] || 0) + (m.to.k === 'city' ? 2 : 1); const g = w.cities[foe].grudge[m.o]; if (mine) { const v = w.cities[foe]; fav(v, -20); for (const q of w.cities) if (q.ai && q !== v && (q.grudge[foe] || 0) >= 1 && !(q.thx > w.t)) { fav(q, 5); q.thx = w.t + 1800; } } if (mine) say(w, t.ai !== undefined ? t : w.cities[foe], g >= 4 ? 'hate' : 'hit'); if (foe === 0 && m.to.k === 'city') say(w, c, r.win ? 'won' : 'beat'); }
+  if (foe >= 0) { w.cities[foe].grudge[m.o] = (w.cities[foe].grudge[m.o] || 0) + (m.to.k === 'city' ? 2 : 1); const g = w.cities[foe].grudge[m.o]; if (mine) w.cities[foe].met = 1; else if (foe === 0) c.met = 1; if (mine) { const v = w.cities[foe]; fav(v, -20); for (const q of w.cities) if (q.ai && q !== v && (q.grudge[foe] || 0) >= 1 && !(q.thx > w.t)) { fav(q, 5); q.thx = w.t + 1800; } } if (mine) say(w, t.ai !== undefined ? t : w.cities[foe], g >= 4 ? 'hate' : 'hit'); if (foe === 0 && m.to.k === 'city') say(w, c, r.win ? 'won' : 'beat'); }
   if (m.to.k === 'city') { add(t.u, lostD, -1); if (r.win) { t.shield = w.t + 2 * 3600; const h = c.hit[t.id] || (c.hit[t.id] = []); while (h.length && h[0] < w.t - 86400) h.shift(); const f = declines[Math.min(2, h.length)]; h.push(w.t); let carry = (UK.reduce((q, k) => q + (surv[k] || 0) * UNIT[k].carry, 0) + (surv.m || 0) * 40) * (1 + genV(c, m.gen, 'loot')) * lk; const pot = RES.map(k => Math.floor(t.res[k] * .25 * f * lk)), tot = pot.reduce((x, y) => x + y, 0), q = Math.min(1, carry / Math.max(1, tot)); loot = {}; RES.forEach((k, j) => { loot[k] = Math.floor(pot[j] * q); t.res[k] -= loot[k]; }); } }
   else if (t.owner >= 0) { if (t.gar) { add(t.gar, lostD, -1); } if (r.win) took = true; }
   else if (r.win) { if (t.type === 'camp') { t.back = w.t + 2700; t.g = mix(() => R_(w), GUARD.camp[t.lv]); const carry = (UK.reduce((q, k) => q + (surv[k] || 0) * UNIT[k].carry, 0) + (surv.m || 0) * 40) * (1 + genV(c, m.gen, 'loot')) * lk, mt = t.met > w.t ? 4 : 1, tot = LOOT[t.lv] * 4 * lk * mt, q = Math.min(1, carry / tot); loot = {}; RES.forEach(k => loot[k] = Math.floor(LOOT[t.lv] * lk * mt * q)); t.met = 0; } else took = true; }
@@ -412,7 +422,7 @@ function arrive(w, m) {
 function note(w, s) { w.log.unshift({ t: w.t, s }); if (w.log.length > 30) w.log.pop(); }
 
 function step(w, dt) {
-  w.t += dt; const T = w.t;
+  if (N !== (w.n || 60)) useMap(w); w.t += dt; const T = w.t;
   for (const c of w.cities) {
     const r = rates(w, c), K = cap(c); RES.forEach(k => { const v = (k === 'g' ? r.net : r[k]) * dt / 3600; if (v < 0 || c.res[k] < K) c.res[k] = v > 0 ? Math.min(K, c.res[k] + v) : c.res[k] + v; });
     if (c.res.g < 0) { c.starve = (c.starve || 0) - c.res.g; c.res.g = 0; while (c.starve > 4) { c.starve -= 4; const k = [...UK, 'm'].sort((a, b) => (c.u[b] || 0) - (c.u[a] || 0))[0]; if (c.u[k] > 0) c.u[k]--; else { c.starve = 0; break; } } }
@@ -454,7 +464,7 @@ function think(w, c) {
     if (c.race === 'human' && c.lv.spec && !c.train && (have.m || 0) < mercCap(c)) { let n = Math.min(25, mercCap(c) - (have.m || 0), room); if (n > 0 && c.lv.hall > 1 && unitCost(c, 'm').every((v, j) => c.res[RES[j]] - v * n >= saving[j] * calm)) train(w, c, 'm', n); }
     if ((!c.train || has(c, 'm_two') && !c.train2 && c.train.k !== k) && c.lv.bar) { let n = Math.min(c.lv.hall >= 9 ? 120 : 30, room); while (n > 0 && !budget(n)) n = Math.floor(n * .7); if (n > 0) train(w, c, k, n); } }
   // 小城：粮仓 → 要塞 → 粮仓；派一点兵守着
-  if (c.lv.hall >= 7) { const my = towns(w, c.id); if (my.length < townCap(c)) { const s = nodesOf(w, c).filter(s => !townWhy(w, c, s.id)).sort((a, b) => b.lv - a.lv || dist(c, b) - dist(c, a))[0]; if (s) townBuild(w, c, s.id, ['farm', 'fort', 'farm'][my.length] || 'fort'); }
+  if (c.lv.hall >= TOWN_AT()[0]) { const my = towns(w, c.id); if (my.length < townCap(c)) { const s = nodesOf(w, c).filter(s => !townWhy(w, c, s.id)).sort((a, b) => b.lv - a.lv || dist(c, b) - dist(c, a))[0]; if (s) townBuild(w, c, s.id, ['farm', 'fort', 'farm', 'fort', 'farm', 'fort', 'farm', 'fort'][my.length] || 'fort'); }
     else for (const s of my) if (!townWhy(w, c, s.id) && townCost(w, c, s).every((v, j) => c.res[RES[j]] > v * 1.6)) { townBuild(w, c, s.id); break; }
     for (const s of my) if (s.town.lv && sum(s.gar || {}) < hs * .06 && sum(c.u) > hs * .4 && out(w, c.id).length < slots(c) && !out(w, c.id).some(m => m.to.k === 'site' && m.to.i === s.id)) { const u = {}; for (const k of ['s', 'h', 'b']) { const n = Math.floor((c.u[k] || 0) * .12); if (n) u[k] = n; } if (sum(u)) send(w, c, { k: 'site', i: s.id }, u, { mode: 'gar' }); break; } }
   // 占着王座就一直增援，兵多的守得久
@@ -485,6 +495,6 @@ function attack(w, c, rnd) {
   if (!best) return false; const e = send(w, c, best.to, best.u, { gen: best.gen, sac: best.sac, stay: best.stay }); if (!e && best.to.k === 'city') c.grudge[best.to.i] = Math.max(0, (c.grudge[best.to.i] || 0) - 1); if (!e && best.to.k === 'city' && best.to.i === 0 && (c.grudge[0] || 0) >= 1) say(w, c, 'come'); return !e;
 }
 const might = (w, c) => { const u = allUnits(w, c); return Math.round([...UK, 'm'].reduce((a, k) => a + (u[k] || 0) * uP(c, k), 0)); };
-root.G = { giftFav, wishOf, wishWhy, wishGive, WISH_FAV, beastNeed, evAt, evStart, FAV_AT, favOf, allied, shaky, giftCost, giftWhy, gift, allyWhy, ally, aidWhy, aid, unally, betrayWhy, coJoin, peace, truceT, truceCost, truceWhy, truce, coOn, held, TRUCE_T, EARLY, early, SK, SK_LV, skOf, TR_MAX, TR_UP, trOf, evOf, trCost, trSecs, trWhy, trUp, evolve, PK, has, pkDue, offer, choose, mercs, sacMax, RES, RES_N, UK, CLS_N, BEATS, COUNTER, UNIT, RACE, RID, MERC, mercCap, B, SPEC_D, F, fName, F_MAX, VER, STAGE_N, SUB_N, stage, stageN, cap, isF, lvMax, cost, secs, HALL_REQ, prodAt, sum, add, GEN, GEN_AT, genBest, genLv, genV, battle, share, power, cut, N, C0, RING, inner, dist, newWorld, vision, inSight, owned, nodes, siteCap, slots, out, TOWN, TOWN_MAX, FOLD_T, towns, townOn, townCap, townNext, farmMul, farmCap, campMul, townDef, townCost, townSecs, townWhy, townBuild, townTrainWhy, townTrain, townUnitSecs, canSendFrom, pool, rates, allUnits, unitCost, unitSecs, eggRate, eggCap, tideUp, tideMul, TIDE, charm, revive, eta, upWhy, upgrade, trainWhy, train, hatch, tradeRate, trade, target, lookers, lookMax, lookWhy, lookSecs, look, marchSecs, needPass, sendWhy, send, posOf, recall, callGar, forestOn, forestDef, defSide, sacMul, atkSide, preview, label, step, run, think, muster, might, note, HOLD, BONUS, LOOT, GUARD };
+root.G = { met, wishAns, ASK_T, WISH_NO, WISH_BAD, useMap, townMax, giftFav, wishOf, wishWhy, wishGive, WISH_FAV, beastNeed, evAt, evStart, FAV_AT, favOf, allied, shaky, giftCost, giftWhy, gift, allyWhy, ally, aidWhy, aid, unally, betrayWhy, coJoin, peace, truceT, truceCost, truceWhy, truce, coOn, held, TRUCE_T, EARLY, early, SK, SK_LV, skOf, TR_MAX, TR_UP, trOf, evOf, trCost, trSecs, trWhy, trUp, evolve, PK, has, pkDue, offer, choose, mercs, sacMax, RES, RES_N, UK, CLS_N, BEATS, COUNTER, UNIT, RACE, RID, MERC, mercCap, B, SPEC_D, F, fName, F_MAX, VER, STAGE_N, SUB_N, stage, stageN, cap, isF, lvMax, cost, secs, HALL_REQ, prodAt, sum, add, GEN, GEN_AT, genBest, genLv, genV, battle, share, power, cut, N, C0, RING, inner, dist, newWorld, vision, inSight, owned, nodes, siteCap, slots, out, TOWN, TOWN_MAX, FOLD_T, towns, townOn, townCap, townNext, farmMul, farmCap, campMul, townDef, townCost, townSecs, townWhy, townBuild, townTrainWhy, townTrain, townUnitSecs, canSendFrom, pool, rates, allUnits, unitCost, unitSecs, eggRate, eggCap, tideUp, tideMul, TIDE, charm, revive, eta, upWhy, upgrade, trainWhy, train, hatch, tradeRate, trade, target, lookers, lookMax, lookWhy, lookSecs, look, marchSecs, needPass, sendWhy, send, posOf, recall, callGar, forestOn, forestDef, defSide, sacMul, atkSide, preview, label, step, run, think, muster, might, note, HOLD, BONUS, LOOT, GUARD };
 if (typeof module !== 'undefined') module.exports = root.G;
 })(typeof self !== 'undefined' ? self : globalThis);
