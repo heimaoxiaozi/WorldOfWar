@@ -43,6 +43,9 @@ const B = {
   spec: { d: '', c: [110, 120, 100, 110], k: 1.5, t: 60, tk: 1.55, max: 10 },
 };
 const SPEC_D = { human: '每级可多雇 25 名佣兵', bug: '每级产卵更快，可存更多卵', demon: '每级让献祭效果更好', elf: '每级让森林防守 +2%', yao: '每级多魅惑 1% 败兵', mech: '每级省 5% 铁耗，战力 +0.5%', sea: '每级让涨潮战力 +1%', tomb: '每级多复活 1.5% 的兵' };
+// 各族资源点的名字（没有写的用 F 里的通用名）
+const FN = { elf: { g: '月光果园', w: '育林圃', c: '灵泉泥塘', i: '秘银岩' }, bug: { g: '菌毯田', w: '啃木巢', c: '掘土穴', i: '噬铁洞' }, demon: { g: '血肉田', w: '枯骨林', c: '焦土坑', i: '熔铁渊' }, yao: { g: '梯田', w: '竹林', c: '陶土窑', i: '灵铁山' }, mech: { g: '水培舱', w: '自动锯木站', c: '挖掘机坑', i: '钻井台' } };
+const fName = (race, k) => (G.OWN_F || []).includes(race) && FN[race] ? FN[race][k] : F[k].n;
 const F = { g: { n: '粮田', c: [50, 60, 50, 20] }, w: { n: '伐木场', c: [40, 60, 50, 40] }, c: { n: '土坑', c: [50, 50, 50, 30] }, i: { n: '铁矿', c: [60, 60, 40, 40] } };
 const STAGE_N = ['村庄', '聚落', '城市'], stage = c => c.lv.hall >= 5 ? 2 : c.lv.hall >= 3 ? 1 : 0;
 const prodAt = l => 600 + 400 * l + 100 * l * l;
@@ -148,7 +151,7 @@ function upWhy(w, c, k) {
   const to = c.lv[k] + 1; if (to > (isF(k) ? 10 : B[k].max)) return '已到最高级';
   if (isF(k) ? c.jobF : c.jobB) return isF(k) ? '田地正在升级' : '工匠正在忙';
   if (to > lvMax(c, k)) return '先升级' + RACE[c.race].b.hall;
-  if (k === 'hall' && HALL_REQ[to]) for (const q in HALL_REQ[to]) if (c.lv[q] < HALL_REQ[to][q]) return '还需要' + (isF(q) ? F[q].n : RACE[c.race].b[q]) + ' ' + HALL_REQ[to][q] + ' 级';
+  if (k === 'hall' && HALL_REQ[to]) for (const q in HALL_REQ[to]) if (c.lv[q] < HALL_REQ[to][q]) return '还需要' + (isF(q) ? fName(c.race, q) : RACE[c.race].b[q]) + ' ' + HALL_REQ[to][q] + ' 级';
   const m = cost(k, to); if (m.some(v => v > cap(c))) return '先升级' + RACE[c.race].b.store; if (!can(c.res, m)) return '资源不够'; return null;
 }
 function upgrade(w, c, k) { const y = upWhy(w, c, k); if (y) return y; const to = c.lv[k] + 1; pay(c.res, cost(k, to)); const t = secs(c, k, to); c[isF(k) ? 'jobF' : 'jobB'] = { k, to, end: w.t + t, total: t }; return null; }
@@ -288,6 +291,6 @@ function attack(w, c, rnd) {
   if (!best) return false; const e = send(w, c, best.to, best.u, { gen, sac: best.sac, stay: best.stay }); if (!e && best.to.k === 'city') c.grudge[best.to.i] = Math.max(0, (c.grudge[best.to.i] || 0) - 1); return !e;
 }
 const might = (w, c) => { const u = allUnits(w, c); return Math.round([...UK, 'm'].reduce((a, k) => a + (u[k] || 0) * uP(c, k), 0)); };
-root.G = { RES, RES_N, UK, CLS_N, BEATS, COUNTER, UNIT, RACE, RID, MERC, mercCap, B, SPEC_D, F, STAGE_N, stage, cap, isF, lvMax, cost, secs, HALL_REQ, prodAt, sum, add, GEN, genLv, genV, battle, share, power, cut, N, C0, RING, inner, dist, newWorld, vision, inSight, owned, nodes, siteCap, slots, out, rates, allUnits, unitCost, unitSecs, eggRate, eggCap, tideUp, tideMul, TIDE, charm, revive, eta, upWhy, upgrade, trainWhy, train, hatch, tradeRate, trade, target, marchSecs, needPass, sendWhy, send, posOf, recall, callGar, forestOn, forestDef, defSide, sacMul, atkSide, preview, label, step, run, think, muster, might, note, HOLD, BONUS, LOOT, GUARD };
+root.G = { RES, RES_N, UK, CLS_N, BEATS, COUNTER, UNIT, RACE, RID, MERC, mercCap, B, SPEC_D, F, fName, STAGE_N, stage, cap, isF, lvMax, cost, secs, HALL_REQ, prodAt, sum, add, GEN, genLv, genV, battle, share, power, cut, N, C0, RING, inner, dist, newWorld, vision, inSight, owned, nodes, siteCap, slots, out, rates, allUnits, unitCost, unitSecs, eggRate, eggCap, tideUp, tideMul, TIDE, charm, revive, eta, upWhy, upgrade, trainWhy, train, hatch, tradeRate, trade, target, marchSecs, needPass, sendWhy, send, posOf, recall, callGar, forestOn, forestDef, defSide, sacMul, atkSide, preview, label, step, run, think, muster, might, note, HOLD, BONUS, LOOT, GUARD };
 if (typeof module !== 'undefined') module.exports = root.G;
 })(typeof self !== 'undefined' ? self : globalThis);

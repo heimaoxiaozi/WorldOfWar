@@ -3,7 +3,7 @@
 const $ = i => document.getElementById(i), IMG = {}, KEY = 'four-race-v1', still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 for (const k in SPR) { const m = new Image(); m.src = SPR[k][0]; IMG[k] = m; }
 const { RES, RES_N, UK, CLS_N, BEATS, RACE, RID, MERC, B, F, N } = G, UALL = [...UK, 'm'];
-G.ACTIVE = ['human', 'bug', 'demon', 'elf', 'yao', 'mech', 'sea', 'tomb'].filter(r => ['s', 'h', 'b', 'x', 'hall1', 'hall3', 'wall'].every(k => SPR[r + '_' + k])); const TITLE = G.ACTIVE.length >= 8 ? '八族争霸' : '六族争霸';
+G.ACTIVE = ['human', 'bug', 'demon', 'elf', 'yao', 'mech', 'sea', 'tomb'].filter(r => ['s', 'h', 'b', 'x', 'hall1', 'hall3', 'wall'].every(k => SPR[r + '_' + k])); G.OWN_F = G.ACTIVE.filter(r => SPR[r + '_f_g'] && SPR[r + '_f_w'] && SPR[r + '_f_c'] && SPR[r + '_f_i']); const TITLE = G.ACTIVE.length >= 8 ? '八族争霸' : '六族争霸';
 let W = null, me = null, tab = 'city', speed = 10, paused = false, race = 'demon', ez = .75, sel = null, sheetFn = null, lastRep = 0, act = null;
 const TH = { human: ['#3d4a38', '#54614a', '#6c7a5c', '#7396c4'], bug: ['#2a2230', '#3c3144', '#51425a', '#b6d94a'], demon: ['#2a1c19', '#3c2822', '#5a3428', '#ef4a44'], elf: ['#22321f', '#30462a', '#456338', '#9fd06a'], yao: ['#3a2a22', '#54402f', '#7a5b42', '#7fc4f0'], mech: ['#262b30', '#383f45', '#525b62', '#f0a640'], sea: ['#12323a', '#1c4a52', '#2d6a70', '#6fdcd8'], tomb: ['#5a4526', '#7a6138', '#a08350', '#4fd0c4'] };
 const OWN = ['#f2c14e', '#6fa8dc', '#c27ba0', '#e06666', '#93c47d', '#b48ead', '#76a5af', '#d08b5b'];
@@ -26,7 +26,7 @@ function begin(d) { W = d.W; me = W.cities[0]; speed = d.speed || 10; tut = d.tu
 // —— 新手任务 ——
 let tut = 0;
 const TUT = [
-  { t: () => '升级' + F.g.n, d: '点城里的粮田，粮食用来养兵', ok: () => me.lv.g > 1 || me.jobF, go: () => bld('g') },
+  { t: () => '升级' + G.fName(me.race, 'g'), get d() { return '点城里的' + G.fName(me.race, 'g') + (me.race === 'mech' ? '，粮食用来造兵和建造' : '，粮食用来养兵'); }, ok: () => me.lv.g > 1 || me.jobF, go: () => bld('g') },
   { t: () => '建造' + RACE[me.race].b.bar, d: '有了它才能练兵', ok: () => me.lv.bar || (me.jobB && me.jobB.k === 'bar'), go: () => bld('bar') },
   { t: () => '练 10 名' + RACE[me.race].u.s, d: '枪兵克骑兵，骑兵克弓兵，弓兵克枪兵', ok: () => me.train || me.u.s > 16, go: () => go('army') },
   { t: () => '打一座强盗营地', d: '去地图点营地，先看它有什么兵，再派克制的兵', ok: () => me.st.win > 0 || G.out(W, 0).length, go: () => { go('map'); near('camp'); } },
@@ -56,7 +56,7 @@ function ui() {
   if (me.race === 'sea') { const u = G.tideUp(W.t); al.push(`<button data-tide="1">${u ? '涨潮中，战力 +' + Math.round((G.tideMul(me, W.t) - 1) * 100) + '%' : '退潮中，战力 −7%'}，${dur(G.TIDE - W.t % G.TIDE)} 后${u ? '退潮' : '涨潮'}</button>`); }
   $('alert').innerHTML = tab === 'city' || tab === 'map' ? al.join('') : '';
   while (tut < TUT.length && TUT[tut].ok()) tut++;
-  const q = TUT[tut], jobs = [[me.jobB, '建造'], [me.jobF, '田地']].filter(j => j[0]).map(([j, n]) => [n, G.isF(j.k) ? F[j.k].n : RACE[me.race].b[j.k], j.to + ' 级', j.end - W.t, j.total]); if (me.train) { const c = me.train; jobs.push(['练兵', uName(me.race, c.k, me.merc), '剩 ' + c.left, c.next - W.t + (c.left - 1) * c.per, c.n * c.per]); }
+  const q = TUT[tut], jobs = [[me.jobB, '建造'], [me.jobF, '田地']].filter(j => j[0]).map(([j, n]) => [n, G.isF(j.k) ? G.fName(me.race, j.k) : RACE[me.race].b[j.k], j.to + ' 级', j.end - W.t, j.total]); if (me.train) { const c = me.train; jobs.push(['练兵', uName(me.race, c.k, me.merc), '剩 ' + c.left, c.next - W.t + (c.left - 1) * c.per, c.n * c.per]); }
   const h = tab === 'city' ? (q ? `<button class="card go" id="tq" style="text-align:left"><b>${q.t()}</b><div class="sm" style="font-weight:400">${q.d}</div></button>` : '') + (jobs.length ? `<div class="card q">${jobs.map(j => `<b>${j[1]}</b><div><span class="dim">${j[2]}</span><div class="pb"><i style="width:${100 - j[3] / j[4] * 100}%"></i></div></div><span class="num">${dur(j[3])}</span>`).join('')}</div>` : '')
     : tab === 'map' ? `<div class="card"><div class="row" style="gap:6px">${[0, 1, 2, 3, 4].map(i => { const m = G.out(W, 0)[i], o = i < G.slots(me); return `<button class="gr sm" style="padding:2px;min-height:48px;line-height:1.3" ${m ? `data-ma="${m.id}"` : ''}>${m ? (m.home ? '回程' : m.mode === 'scout' ? '侦察' : '出征') + '<br><span class="num ac">' + dur(m.t1 - W.t) + '</span>' : o ? '<span class="dim">空闲</span>' : '<span class="dim">未开放</span>'}</button>`; }).join('')}</div></div>` : '';
   $('quest').innerHTML = h; const tq = $('tq'); if (tq) tq.onclick = () => q.go();
@@ -74,9 +74,9 @@ const dragging = () => document.activeElement && document.activeElement.type ===
 
 function bld(k) {
   open_(() => {
-    const isF = G.isF(k), R = RACE[me.race], n = isF ? F[k].n : R.b[k], l = me.lv[k], why = G.upWhy(W, me, k), to = l + 1, mx = isF ? 10 : B[k].max; let info = '';
+    const isF = G.isF(k), R = RACE[me.race], n = isF ? G.fName(me.race, k) : R.b[k], l = me.lv[k], why = G.upWhy(W, me, k), to = l + 1, mx = isF ? 10 : B[k].max; let info = '';
     if (isF) info = `每小时产 ${f(G.prodAt(l))} ${RES_N[k]}${to <= mx ? `，下一级 ${f(G.prodAt(to))}` : ''}`; else if (k === 'hall') info = B.hall.d + `。现在可派 ${G.slots(me)} 支部队，占 ${G.siteCap(me)} 个资源点`; else if (k === 'store') info = '每种资源最多存 ' + f(G.cap(me)); else if (k === 'spec') info = R.rule + '。' + G.SPEC_D[me.race]; else if (k === 'mkt') info = B.mkt.d + (l ? `。现在 100 换 ${Math.round(G.tradeRate(me) * 100)}` : ''); else info = B[k].d;
-    const need = k === 'hall' && G.HALL_REQ[to] ? '<div class="sm" style="margin:6px 0">升段条件：' + Object.entries(G.HALL_REQ[to]).map(([q, v]) => `<span class="${me.lv[q] >= v ? 'ok' : 'bad'}">${G.isF(q) ? F[q].n : R.b[q]} ${me.lv[q]}/${v}</span>`).join('　') + '</div>' : '';
+    const need = k === 'hall' && G.HALL_REQ[to] ? '<div class="sm" style="margin:6px 0">升段条件：' + Object.entries(G.HALL_REQ[to]).map(([q, v]) => `<span class="${me.lv[q] >= v ? 'ok' : 'bad'}">${G.isF(q) ? G.fName(me.race, q) : R.b[q]} ${me.lv[q]}/${v}</span>`).join('　') + '</div>' : '';
     const j = isF ? me.jobF : me.jobB, mine = j && j.k === k;
     let ex = ''; if (k === 'bar' && l) ex = `<button style="width:100%;margin-top:8px" ${on('toArmy', () => go('army'))}>去练兵</button>`; if (k === 'mkt' && l) ex = tradeHtml();
     if (k === 'spec' && me.race === 'bug' && l) ex = hatchHtml(); if (k === 'spec' && me.race === 'human' && l) ex = mercHtml();
@@ -157,8 +157,8 @@ function cityGround(k) { const c = document.createElement('canvas'); c.width = c
 function drawCity(now) {
   const s = Math.min(cw / 390, ch / 640), ox = (cw - 390 * s) / 2, oy = Math.max(-70 * s, (ch - 640 * s) / 2 - 20 * s), k = [ox, oy, s].join() + me.race + cw + ch + (IMG.tex.complete && IMG.mt.complete && IMG.t3.complete && IMG.t2.complete && IMG.t1.complete); if (!ground || gkey !== k) { ground = cityGround([ox, oy, s]); gkey = k; } X.setTransform(1, 0, 0, 1, 0, 0); X.drawImage(ground, 0, 0); X.setTransform(dpr * s, 0, 0, dpr * s, ox * dpr, oy * dpr); hits = [];
   const lbs = [], st = G.stage(me), it = Object.entries(SC).sort((a, b) => a[1][1] - b[1][1]);
-  for (const [k, [x, y, h0]] of it) { const l = me.lv[k], j = G.isF(k) ? me.jobF : me.jobB, up = j && j.k === k, key = G.isF(k) ? 'f_' + k : me.race + '_' + (k === 'hall' ? 'hall' + (st + 1) : k), sp = SPR[key], h = h0 * (k === 'hall' ? [.82, 1.02, 1.3][st] : (l ? .86 + .02 * l : .8) * (G.isF(k) ? 1 : Math.max(.78, Math.min(1.3, Math.sqrt(1.25 * sp[2] / sp[1])))));
-    X.globalAlpha = l ? 1 : .28; const w = put(X, key, x, y, h) || 60; X.globalAlpha = 1; hits.push([k, x - Math.max(34, w / 2), y - h, Math.max(68, w), h + 20]); const nm = G.isF(k) ? F[k].n : RACE[me.race].b[k], can = !G.upWhy(W, me, k); lbs.push([l ? nm + ' ' + l : '建' + nm, x, y + 8, l ? '#efe6d6' : '#c9b99c']);
+  for (const [k, [x, y, h0]] of it) { const l = me.lv[k], j = G.isF(k) ? me.jobF : me.jobB, up = j && j.k === k, key = G.isF(k) ? (SPR[me.race + '_f_' + k] ? me.race + '_f_' + k : 'f_' + k) : me.race + '_' + (k === 'hall' ? 'hall' + (st + 1) : k), sp = SPR[key], h = h0 * (k === 'hall' ? [.82, 1.02, 1.3][st] : (l ? .86 + .02 * l : .8) * (G.isF(k) ? Math.min(1.3, 1.4 * sp[2] / sp[1]) : Math.max(.78, Math.min(1.3, Math.sqrt(1.25 * sp[2] / sp[1])))));
+    X.globalAlpha = l ? 1 : .28; const w = put(X, key, x, y, h) || 60; X.globalAlpha = 1; hits.push([k, x - Math.max(34, w / 2), y - h, Math.max(68, w), h + 20]); const nm = G.isF(k) ? G.fName(me.race, k) : RACE[me.race].b[k], can = !G.upWhy(W, me, k); lbs.push([l ? nm + ' ' + l : '建' + nm, x, y + 8, l ? '#efe6d6' : '#c9b99c']);
     if (up) { X.fillStyle = '#120f0c'; X.fillRect(x - 30, y - h - 9, 60, 7); X.fillStyle = '#d9a441'; X.fillRect(x - 29, y - h - 8, 58 * (1 - (j.end - W.t) / j.total), 5); } else if (can) { X.fillStyle = '#8fbf5a'; X.beginPath(); X.moveTo(x + 24, y - h * .8 - 13); X.lineTo(x + 33, y - h * .8); X.lineTo(x + 15, y - h * .8); X.fill(); }
     if (k === 'spec' && me.race === 'bug' && me.eggs >= 5) tag(X, '卵 ' + Math.floor(me.eggs), x, y - h - 4, '#1a1410', '#b6d94a'); }
   let q = 0; for (const u of UK) { const n = (me.u[u] || 0) > 0 ? 1 : 0; for (let i = 0; i < n; i++, q++) { unit(X, me.race + '_' + u, 150 + q * 30, 330 + (q % 2) * 7, u === 'x' ? 42 : u === 'h' ? 43 : 38, false, 'idle', now, q); } }
