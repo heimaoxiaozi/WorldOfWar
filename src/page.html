@@ -17,23 +17,24 @@ input[type=range]{width:100%;accent-color:var(--ac);height:36px;margin:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* 选族 */
 .tabs4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
-/* 顶栏 */
-#top{background:var(--pan);border-bottom:1px solid var(--line);padding:6px 8px 5px;z-index:5}
-#res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#res div{background:#17130f;border-radius:3px;padding:3px 6px;line-height:1.25;position:relative;overflow:hidden}#res b{font-weight:700;font-size:15px}#res i{position:absolute;left:0;bottom:0;height:2px;background:var(--ac)}#res small{display:block;font-size:12px;color:var(--dim)}
-#bar2{display:flex;gap:6px;align-items:center;margin-top:5px}#bar2 button{min-height:34px;padding:2px 10px;font-size:14px}
+/* 顶栏：一条资源；其余浮在画面上 */
+#top{background:linear-gradient(#1f1915,#191411);border-bottom:1px solid #6b5636;z-index:5}
+#res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:44px;width:100%;padding:0;border:0;border-radius:0;background:none}#res span{display:flex;align-items:center;justify-content:center;gap:5px;position:relative}#res b{font-weight:700;font-size:16px}#res i{position:absolute;left:10%;bottom:0;height:2px;background:var(--ac)}#res svg,#nav svg{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}
+#hud{position:absolute;left:12px;right:10px;top:8px;z-index:2;display:flex;gap:8px;pointer-events:none;align-items:flex-start}#hud .nm{flex:1;text-shadow:0 1px 4px #000,0 0 2px #000;line-height:1.3}#hud .nm b{display:block;font:900 19px/1.25 'Noto Serif SC','Songti SC',serif}#hud .nm span{font-size:13px;color:#d8ccb6}#hud button{pointer-events:auto;min-height:44px;min-width:48px;padding:0 10px;background:rgba(20,15,12,.82);border-color:#6b5636;border-radius:6px;font-weight:700;color:#ffd98a}
 #stage{flex:1;position:relative;overflow:hidden}#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#alert{position:absolute;left:8px;right:8px;top:8px;z-index:4;display:grid;gap:6px;pointer-events:none}#alert button{pointer-events:auto;background:#5a1c12;border-color:#a33d28;text-align:left;width:100%;font-size:14px}
+#alert{position:absolute;left:8px;right:8px;top:60px;z-index:4;display:grid;gap:6px;pointer-events:none}#alert button{pointer-events:auto;background:#5a1c12;border-color:#a33d28;text-align:left;width:100%;font-size:14px}
 #quest{position:absolute;left:8px;right:8px;bottom:8px;z-index:4;display:grid;gap:6px;pointer-events:none}#quest>*{pointer-events:auto}
+#alert.m{right:76px}.qb{display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 4px;background:rgba(20,15,12,.88);border:1px solid var(--ac);border-radius:6px}.qb .qt{flex:1;display:flex;gap:8px;align-items:center;text-align:left;background:none;border:0;padding:0 8px;font-weight:700;white-space:nowrap;overflow:hidden}.qb .qt i{font-style:normal;font-weight:400;font-size:13px;color:#ffd98a}.qb .go{min-height:38px;padding:0 16px}.card.on{border-color:var(--ac)}
 .card{background:rgba(28,23,19,.94);border:1px solid var(--line);border-radius:5px;padding:8px 10px}
 .q{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;font-size:13px;align-items:center}.pb{height:5px;background:#120f0c;border-radius:2px;overflow:hidden}.pb i{display:block;height:100%;background:var(--ac)}
 #page{position:absolute;inset:0;background:var(--bg);overflow-y:auto;padding:12px;z-index:3;display:none}
-#nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--pan);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}#nav button{border:0;border-radius:0;background:none;min-height:52px;font-weight:700;color:var(--dim);position:relative}#nav button.on{color:var(--ac);box-shadow:inset 0 3px var(--ac)}#nav em{position:absolute;top:7px;right:16%;width:8px;height:8px;border-radius:50%;background:var(--bad)}
+#nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--pan);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}#nav button{border:0;border-radius:0;background:none;min-height:58px;padding:4px 0 2px;font-size:13px;line-height:1.3;color:#a59b8c;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center}#nav svg{stroke:currentColor}#nav button.on{color:#ffd98a;font-weight:700}#nav em{position:absolute;top:7px;left:calc(50% + 11px);width:8px;height:8px;border-radius:50%;background:var(--bad)}
 /* 弹层 */
 #sheet{position:absolute;left:0;right:0;bottom:0;z-index:32;background:var(--pan);border-top:2px solid var(--ac);max-height:82%;overflow-y:auto;padding:14px 14px calc(16px + env(safe-area-inset-bottom));display:none}#mask{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:31;display:none}
 #sheet h2{font-size:22px;padding-right:50px}#sheet .x{position:absolute;right:8px;top:8px;width:44px;padding:0;font-size:20px;background:none;border:0}
 .cost{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0}.u{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.u img{width:62px;height:62px;object-fit:contain}
 .vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:center;gap:8px;margin:10px 0}.vs b{font-size:26px;font-family:'Noto Serif SC',serif}
-#toast{position:absolute;left:50%;transform:translateX(-50%);bottom:84px;background:#f0e3c8;color:#231a12;padding:8px 16px;border-radius:4px;z-index:40;display:none;font-weight:700;max-width:90%}
+#toast{position:absolute;left:50%;pointer-events:none;transform:translateX(-50%);bottom:128px;background:#f0e3c8;color:#231a12;padding:8px 16px;border-radius:4px;z-index:40;display:none;font-weight:700;max-width:90%}
 #fight{position:absolute;inset:0;z-index:25;background:#0d0b0a;display:none;flex-direction:column}#fight canvas{flex:1;width:100%;min-height:0;display:block}#fight .fx{padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:var(--pan);border-top:1px solid var(--line)}
 .tri{text-align:center;padding:8px;background:#17130f;border-radius:4px;font-weight:700}
 #pick{position:absolute;inset:0;z-index:30;background:var(--bg);overflow:hidden}#pc{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -41,8 +42,8 @@ input[type=range]{width:100%;accent-color:var(--ac);height:36px;margin:0}
 #pbt .hb,#pbt .hd button{background:none;border:0;min-height:44px;padding:0 12px}#pbt .hb{color:#d6b878}.hd{display:flex;justify-content:center;gap:16px}.hd button{color:#a59b8c}#pbt .hd .on{color:#ffd98a;font-weight:700;box-shadow:none}
 #pbt .hgo{width:100%;min-height:56px;background:linear-gradient(#e9b858,#b97a24);color:#241504;border:1px solid #ffe2a0;border-radius:0;font:900 21px "Noto Serif SC","Songti SC",serif}
 #ld{position:absolute;inset:0;z-index:60;background:#0c0a0c;color:#d6b878;display:flex;align-items:center;justify-content:center;font-size:17px}</style></head><body><div id="app">
-<div id="top"><div id="res"></div><div id="bar2"><b id="cname" style="white-space:nowrap"></b><span class="gr sm dim" id="cinfo" style="white-space:nowrap;letter-spacing:-.02em"></span><span id="spd" class="row" style="gap:4px"></span></div></div>
-<div id="stage"><canvas id="cv" tabindex="0" aria-label="游戏画面"></canvas><div id="alert"></div><div id="quest"></div><div id="page"></div></div>
+<div id="top"><button id="res" aria-label="资源明细"></button></div>
+<div id="stage"><canvas id="cv" tabindex="0" aria-label="游戏画面"></canvas><div id="hud"><div class="nm"><b id="cname"></b><span id="cinfo" class="num"></span></div><button id="spd" aria-label="时间速度"></button><button id="menu" aria-label="菜单"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d8ccb6" stroke-width="2.2" stroke-linecap="round" style="display:block;margin:auto"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div><div id="alert"></div><div id="quest"></div><div id="page"></div></div>
 <div id="nav"></div><div id="mask"></div><div id="sheet" role="dialog"></div>
 <div id="fight"><canvas id="fc"></canvas><div class="fx" id="ftxt"></div></div><div id="toast" role="status"></div>
 <div id="ld"><span>载入中</span></div><div id="pick"><canvas id="pc" aria-label="大陆沙盘：点一座城选择种族"></canvas><div id="pbt"></div></div>
