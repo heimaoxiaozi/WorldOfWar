@@ -154,7 +154,8 @@ function newWorld(seed, race, name) {
 }
 const R_ = w => { const r = rng(w.rs); const v = r(); w.rs = Math.floor(v * 4294967295) || 7; return v; };
 const vision = c => 8 + [0, 2, 4, 5][stage(c)] + (has(c, 'eye') ? 3 : 0);
-function reveal(w) { const c = w.cities[0]; const s = [[c, vision(c)]]; w.sites.forEach(t => { if (t.owner === 0) s.push([t, t.town ? 7 : 5]); }); for (const [o, r] of s) for (let y = Math.max(0, Math.floor(o.y - r)); y <= Math.min(N - 1, o.y + r); y++) for (let x = Math.max(0, Math.floor(o.x - r)); x <= Math.min(N - 1, o.x + r); x++) if (dist(o, { x, y }) <= r) w.seen[x + y * N] = 1; }
+function open(w, o, r) { let n = 0; for (let y = Math.max(0, Math.floor(o.y - r)); y <= Math.min(N - 1, o.y + r); y++) for (let x = Math.max(0, Math.floor(o.x - r)); x <= Math.min(N - 1, o.x + r); x++) if (dist(o, { x, y }) <= r && !w.seen[x + y * N]) { w.seen[x + y * N] = 1; n++; } return n; }
+function reveal(w) { const c = w.cities[0]; const s = [[c, vision(c)]]; w.sites.forEach(t => { if (t.owner === 0) s.push([t, t.town ? 7 : 5]); }); for (const [o, r] of s) open(w, o, r); }
 const inSight = (w, p) => { const c = w.cities[0]; return dist(c, p) <= vision(c) || w.sites.some(t => t.owner === 0 && dist(t, p) <= 5); };
 
 const owned = (w, id) => w.sites.filter(s => s.owner === id);
@@ -193,7 +194,7 @@ function stepTowns(w, dt) {
     const near = o => o.type === 'node' && o.lv <= 2 && o.owner < 0 && !o.town && dist(o, s) <= FOLD_R; let o = q.ab && w.sites[q.ab.i]; if (!o || !near(o)) { o = w.sites.filter(near).sort((a, b) => dist(a, s) - dist(b, s))[0]; q.ab = o ? { i: o.id, t: 0 } : null; if (!o) continue; }
     q.ab.t += dt; if (q.ab.t >= FOLD_T) { o.owner = c.id; o.gar = null; o.g = {}; o.heal = 0; o.since = T; q.ab = null; if (!c.ai) { note(w, label(w, { k: 'site', i: o.id }) + '归顺了你的小城'); reveal(w); } } }
 }
-const out = (w, id) => w.marches.filter(m => m.o === id);
+const out = (w, id) => w.marches.filter(m => m.o === id && m.mode !== 'look'); // 探路不占部队名额
 function rates(w, c) {
   const p = {}; const ez = c.ai && w.ez ? w.ez : 1; RES.forEach(k => p[k] = Math.round(prodAt(c.lv[k]) * ez * (k === 'g' && has(c, 'grain') ? 1.3 : 1))); const own = owned(w, c.id), fm = own.filter(s => s.town && s.town.k === 'farm' && s.town.lv > 0); own.forEach(s => { if (s.type === 'node') p[s.res] += Math.round(BONUS[s.lv] * (1 + fm.reduce((a, q) => dist(q, s) <= FARM_R ? Math.max(a, farmMul(q.town.lv)) : a, 0) + (has(c, 'e_root') && forestOn(w, s) ? .25 : 0))); else if (s.type === 'pass') RES.forEach(k => p[k] += 350); else RES.forEach(k => p[k] += 900); });
   const use = foodUse(w, c), fu = (RACE[c.race].fuel || 0) * (has(c, 'm_iron') ? .6 : 1); p.eat = fu ? 0 : Math.round(use); p.net = p.g - p.eat; if (fu) { p.burn = Math.min(p.i, Math.round(use * fu * (1 - .033 * c.lv.spec))); p.i -= p.burn; } return p;
@@ -225,7 +226,14 @@ function train(w, c, k, n) { const y = trainWhy(w, c, k, n); if (y) return y; pa
 function hatch(w, c, k, n) { n = Math.min(n, Math.floor(c.eggs)); if (n < 1) return '还没有虫卵'; const m = unitCost(c, k); n = Math.min(n, ...m.map((v, j) => Math.floor(c.res[RES[j]] / v))); if (n < 1) return '资源不够'; pay(c.res, m.map(v => v * n)); c.eggs -= n; c.u[k] += n; return null; }
 const tradeRate = c => has(c, 'h_trade') ? 1 : Math.min(.95, .45 + .027 * c.lv.mkt + RACE[c.race].trade);
 function trade(w, c, a, b, n) { if (!c.lv.mkt) return '先建' + RACE[c.race].b.mkt; if (a === b) return '请选不同的资源'; n = Math.min(n, Math.floor(c.res[a])); if (n < 1) return '资源不够'; c.res[a] -= n; c.res[b] = Math.min(cap(c), c.res[b] + Math.floor(n * tradeRate(c))); return null; }
-const target = (w, to) => to.k === 'city' ? w.cities[to.i] : w.sites[to.i];
+// 探路：to = {k:'pt',x,y}，路两边 2 格、终点 4 格打开；同时只派一队
+const looker = w => w.marches.find(m => m.o === 0 && m.mode === 'look');
+function lookWhy(w, to) { if (to.x < 0 || to.y < 0 || to.x >= N || to.y >= N) return '这里是大陆的尽头'; if (looker(w)) return '侦察兵还没回来'; if (needPass(w, 0, to)) return '要先占领一座关隘，才能进入内圈'; return null; }
+const lookSecs = (w, to) => marchSecs(w.cities[0], {}, w.cities[0], to, null, true);
+function look(w, to) { const y = lookWhy(w, to); if (y) return y; const c = w.cities[0]; w.marches.push({ id: w.mid++, o: 0, race: c.race, merc: c.merc, to, u: {}, mode: 'look', gen: null, sac: 0, from: null, x0: c.x, y0: c.y, x1: to.x, y1: to.y, t0: w.t, t1: w.t + lookSecs(w, to), had: known(w) }); return null; }
+const known = w => w.sites.filter(s => w.seen[s.x + s.y * N]).map(s => s.id);
+function found(w, m) { const o = new Set(m.had || []), n = w.sites.filter(s => w.seen[s.x + s.y * N] && !o.has(s.id)), a = n.filter(s => s.type === 'node').length, b = n.filter(s => s.type === 'camp').length, t = []; if (a) t.push(a + ' 个资源点'); if (b) t.push(b + ' 个强盗营地'); return t.length ? '发现 ' + t.join('、') : '没有发现资源'; }
+const target = (w, to) => to.k === 'pt' ? to : to.k === 'city' ? w.cities[to.i] : w.sites[to.i];
 function marchSecs(c, u, from, to, gen, scout) { let s = scout ? 200 : 1e9; if (!scout) for (const k of [...UK, 'm']) if (u[k]) s = Math.min(s, ...(k === 'm' ? mercs(c.merc).map(m => m.spd) : [UNIT[k].spd])); s *= (has(c, 'march') ? 1.1 : 1) * (scout && has(c, 'eye') ? 2 : 1) * (1 + genV(c, gen, 'spd')) * (RACE[c.race].spd || 1); return Math.max(20, dist(from, to) / s * 3600); }
 const needPass = (w, id, t) => !has(w.cities[id], 'b_tun') && inner(t.x, t.y) && !w.sites.some(s => s.type === 'pass' && s.owner === id);
 function sendWhy(w, c, to, u, o = {}) {
@@ -244,7 +252,7 @@ function send(w, c, to, u, o = {}) {
   w.marches.push({ id: w.mid++, o: c.id, race: c.race, merc: c.merc, to, u: sc ? {} : u, mode: o.mode || 'atk', gen: o.gen == null ? null : o.gen, sac: Math.min(sacMax(c), o.sac || 0), stay: !!o.stay, from: or === c ? null : o.from, x0: or.x, y0: or.y, x1: t.x, y1: t.y, t0: w.t, t1: w.t + d }); return null;
 }
 const posOf = (w, m) => { const f = Math.min(1, Math.max(0, (w.t - m.t0) / (m.t1 - m.t0))); return { x: m.x0 + (m.x1 - m.x0) * f, y: m.y0 + (m.y1 - m.y0) * f }; };
-function goHome(w, m, loot) { const c = w.cities[m.o], back = m.from != null && canSendFrom(w, c, m.from) ? w.sites[m.from] : c, p = posOf(w, m), d = marchSecs(c, m.u, p, back, m.gen, m.mode === 'scout'); Object.assign(m, { hs: back === c ? null : m.from, x0: p.x, y0: p.y, x1: back.x, y1: back.y, t0: w.t, t1: w.t + d, home: 1, loot: loot || null }); }
+function goHome(w, m, loot) { const c = w.cities[m.o], back = m.from != null && canSendFrom(w, c, m.from) ? w.sites[m.from] : c, p = posOf(w, m), d = marchSecs(c, m.u, p, back, m.gen, m.mode === 'scout' || m.mode === 'look'); Object.assign(m, { hs: back === c ? null : m.from, x0: p.x, y0: p.y, x1: back.x, y1: back.y, t0: w.t, t1: w.t + d, home: 1, loot: loot || null }); }
 function recall(w, id) { const m = w.marches.find(q => q.id === id); if (!m || m.home) return '已经在回程'; goHome(w, m); return null; }
 function callGar(w, c, sid) { const s = w.sites[sid]; if (s.owner !== c.id || !s.gar || !sum(s.gar)) return '没有守军'; const d = marchSecs(c, s.gar, s, c); w.marches.push({ id: w.mid++, o: c.id, race: c.race, merc: c.merc, to: { k: 'site', i: sid }, u: s.gar, mode: 'gar', gen: null, sac: 0, x0: s.x, y0: s.y, x1: c.x, y1: c.y, t0: w.t, t1: w.t + d, home: 1 }); s.gar = null; return null; }
 const sacMax = c => has(c, 'd_blood') ? .3 : .2;
@@ -271,7 +279,7 @@ const thorn = (w, c, to, u) => { const t = target(w, to), o = to.k === 'city' ? 
 const HOLD = 6;
 const declines = [1, .5, .2];
 function rep(w, r) { r.id = w.rid++; r.t = w.t; w.reports.unshift(r); if (w.reports.length > 40) w.reports.pop(); }
-const label = (w, to) => { const t = target(w, to); return to.k === 'city' ? t.name : t.town ? TOWN[t.town.k].n + '小城' + (t.town.lv ? ' ' + t.town.lv + ' 级' : '（施工中）') : t.type === 'node' ? t.lv + ' 级' + F[t.res].n : t.type === 'camp' ? t.lv + ' 级强盗营地' : t.n; };
+const label = (w, to) => { if (to.k === 'pt') return '未探明的地方'; const t = target(w, to); return to.k === 'city' ? t.name : t.town ? TOWN[t.town.k].n + '小城' + (t.town.lv ? ' ' + t.town.lv + ' 级' : '（施工中）') : t.type === 'node' ? t.lv + ' 级' + F[t.res].n : t.type === 'camp' ? t.lv + ' 级强盗营地' : t.n; };
 // 损兵之后的能力：抚恤、回收、残躯、噬魂
 const refund = (c, u, f, only) => { const K = cap(c); for (const k of [...UK, 'm']) if (u[k]) unitCost(c, k).forEach((v, j) => { if (!only || RES[j] === only) c.res[RES[j]] = Math.max(c.res[RES[j]], Math.min(K, c.res[RES[j]] + v * u[k] * f)); }); };
 function perkLoss(w, c, lost, kill) { const n = sum(lost); if (has(c, 'h_pen') && lost.m) refund(c, { m: lost.m }, .5); if (has(c, 'm_recy')) refund(c, lost, .3, 'i'); if (has(c, 'b_rest')) c.eggs = Math.min(eggCap(c), c.eggs + n * .1);
@@ -280,6 +288,7 @@ function arrive(w, m) {
   const c = w.cities[m.o];
   if (m.home) { if (m.hs != null) { const s = w.sites[m.hs]; if (s.owner !== m.o) { m.from = null; goHome(w, m, m.loot); return; } s.gar = add(s.gar || {}, m.u); } else add(c.u, m.u); if (m.loot) RES.forEach(k => c.res[k] = Math.min(cap(c), c.res[k] + (m.loot[k] || 0))); if (m.gen != null) c.gens[m.gen].busy = 0; m.dead = 1; return; }
   const t = target(w, m.to), mine = m.o === 0 && !c.ai, name = label(w, m.to);
+  if (m.mode === 'look') { open(w, t, 4); rep(w, { k: 'info', name: '探路', msg: '探路完成，' + found(w, m) }); goHome(w, m); return; }
   if (m.mode === 'scout') { if (mine) { const d = defSide(w, m.to); w.seen[t.x + t.y * N] = 1; t.scout = { t: w.t, u: Object.assign({}, d.side.u), res: m.to.k === 'city' ? Object.assign({}, t.res) : null, wall: d.wall }; rep(w, { k: 'scout', name, to: m.to, u: t.scout.u, res: t.scout.res, race: d.side.race }); } goHome(w, m); return; }
   if (m.to.k === 'site' && t.owner === m.o) { if (t.type !== 'camp') { t.gar = add(t.gar || {}, m.u); if (m.gen != null) c.gens[m.gen].busy = 0; m.dead = 1; } return; }
   if (m.to.k === 'city' && t.shield > w.t || m.to.k === 'site' && (t.type === 'camp' && t.back > w.t || t.safe > w.t && t.owner !== m.o)) { if (mine) rep(w, { k: 'info', name, msg: t.type === 'camp' ? '营地已被清空，部队返回' : '对方有保护，部队返回' }); goHome(w, m); return; }
@@ -317,6 +326,7 @@ function step(w, dt) {
     const er = eggRate(c); if (er) c.eggs = Math.min(eggCap(c), c.eggs + er * dt / 3600);
     if (c.ai && T >= c.next) { c.next = T + 150 + (c.id * 13) % 40; think(w, c); }
   }
+  for (const m of w.marches) if (m.mode === 'look' && !m.home) open(w, posOf(w, m), 2);
   for (const m of w.marches.slice().sort((a, b) => a.t1 - b.t1)) if (!m.dead && m.t1 <= T) arrive(w, m);
   w.marches = w.marches.filter(m => !m.dead);
   for (const s of w.sites) if (s.owner < 0 && s.heal && T - s.heal > 3600) { s.heal = 0; s.g = mix(() => R_(w), GUARD[s.type][s.lv] || GUARD[s.type]); }
@@ -371,6 +381,6 @@ function attack(w, c, rnd) {
   if (!best) return false; const e = send(w, c, best.to, best.u, { gen, sac: best.sac, stay: best.stay }); if (!e && best.to.k === 'city') c.grudge[best.to.i] = Math.max(0, (c.grudge[best.to.i] || 0) - 1); return !e;
 }
 const might = (w, c) => { const u = allUnits(w, c); return Math.round([...UK, 'm'].reduce((a, k) => a + (u[k] || 0) * uP(c, k), 0)); };
-root.G = { PK, has, pkDue, offer, choose, mercs, sacMax, RES, RES_N, UK, CLS_N, BEATS, COUNTER, UNIT, RACE, RID, MERC, mercCap, B, SPEC_D, F, fName, F_MAX, VER, STAGE_N, stage, cap, isF, lvMax, cost, secs, HALL_REQ, prodAt, sum, add, GEN, genLv, genV, battle, share, power, cut, N, C0, RING, inner, dist, newWorld, vision, inSight, owned, nodes, siteCap, slots, out, TOWN, TOWN_MAX, FOLD_T, towns, townOn, townCap, townNext, farmMul, farmCap, campMul, townDef, townCost, townSecs, townWhy, townBuild, townTrainWhy, townTrain, townUnitSecs, canSendFrom, pool, rates, allUnits, unitCost, unitSecs, eggRate, eggCap, tideUp, tideMul, TIDE, charm, revive, eta, upWhy, upgrade, trainWhy, train, hatch, tradeRate, trade, target, marchSecs, needPass, sendWhy, send, posOf, recall, callGar, forestOn, forestDef, defSide, sacMul, atkSide, preview, label, step, run, think, muster, might, note, HOLD, BONUS, LOOT, GUARD };
+root.G = { PK, has, pkDue, offer, choose, mercs, sacMax, RES, RES_N, UK, CLS_N, BEATS, COUNTER, UNIT, RACE, RID, MERC, mercCap, B, SPEC_D, F, fName, F_MAX, VER, STAGE_N, stage, cap, isF, lvMax, cost, secs, HALL_REQ, prodAt, sum, add, GEN, genLv, genV, battle, share, power, cut, N, C0, RING, inner, dist, newWorld, vision, inSight, owned, nodes, siteCap, slots, out, TOWN, TOWN_MAX, FOLD_T, towns, townOn, townCap, townNext, farmMul, farmCap, campMul, townDef, townCost, townSecs, townWhy, townBuild, townTrainWhy, townTrain, townUnitSecs, canSendFrom, pool, rates, allUnits, unitCost, unitSecs, eggRate, eggCap, tideUp, tideMul, TIDE, charm, revive, eta, upWhy, upgrade, trainWhy, train, hatch, tradeRate, trade, target, looker, lookWhy, lookSecs, look, marchSecs, needPass, sendWhy, send, posOf, recall, callGar, forestOn, forestDef, defSide, sacMul, atkSide, preview, label, step, run, think, muster, might, note, HOLD, BONUS, LOOT, GUARD };
 if (typeof module !== 'undefined') module.exports = root.G;
 })(typeof self !== 'undefined' ? self : globalThis);
