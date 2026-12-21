@@ -1,6 +1,6 @@
 // 画面与操作（规则全在 rules.js）
 {
-const $ = i => document.getElementById(i), IMG = {}, KEY = 'four-race-v1', still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $ = i => document.getElementById(i), IMG = {}, KEY = 'six-race-v' + G.VER, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // 图片：载好才画（m.ok）；失败自动重载，坏一张不会拖停游戏
 let ldN = 0; const ldAll = Object.keys(SPR).length, ldTry = {};
 function loadImg(k) { const m = new Image(); m.ok = false; IMG[k] = m; const good = () => { if (m.ok || !m.naturalWidth) return; m.ok = true; ldN++; }; m.onload = good; m.onerror = () => redo(k, m); m.src = SPR[k][0]; }
@@ -9,7 +9,7 @@ for (const k in SPR) loadImg(k);
 const draw = (c, k, ...a) => { const m = IMG[k]; if (!m || !m.ok) return false; try { c.drawImage(m, ...a); return true; } catch (e) { redo(k, m); return false; } };
 const { RES, RES_N, UK, CLS_N, BEATS, RACE, RID, MERC, B, F, N } = G, UALL = [...UK, 'm'];
 G.ACTIVE = ['human', 'bug', 'demon', 'elf', 'yao', 'mech', 'sea', 'tomb'].filter(r => ['s', 'h', 'b', 'x', 'hall1', 'hall3', 'wall'].every(k => SPR[r + '_' + k])); G.OWN_F = G.ACTIVE.filter(r => SPR[r + '_f_g'] && SPR[r + '_f_w'] && SPR[r + '_f_c'] && SPR[r + '_f_i']); const TITLE = G.ACTIVE.length >= 8 ? '八族争霸' : '六族争霸';
-let W = null, me = null, tab = 'city', speed = 10, paused = false, race = 'demon', ez = .75, sel = null, sheetFn = null, lastRep = 0, act = null;
+let W = null, me = null, tab = 'city', speed = 10, paused = false, race = 'demon', ez = .9, sel = null, sheetFn = null, lastRep = 0, act = null;
 const TH = { human: ['#3d4a38', '#54614a', '#6c7a5c', '#7396c4'], bug: ['#2a2230', '#3c3144', '#51425a', '#b6d94a'], demon: ['#2a1c19', '#3c2822', '#5a3428', '#ef4a44'], elf: ['#22321f', '#30462a', '#456338', '#9fd06a'], yao: ['#3a2a22', '#54402f', '#7a5b42', '#7fc4f0'], mech: ['#262b30', '#383f45', '#525b62', '#f0a640'], sea: ['#12323a', '#1c4a52', '#2d6a70', '#6fdcd8'], tomb: ['#5a4526', '#7a6138', '#a08350', '#4fd0c4'] };
 const OWN = ['#f2c14e', '#6fa8dc', '#c27ba0', '#e06666', '#93c47d', '#b48ead', '#76a5af', '#d08b5b'];
 const f = n => { n = Math.floor(n); return n >= 1e5 ? (n / 1e4).toFixed(1) + '万' : n.toLocaleString('en-US'); };
@@ -25,11 +25,11 @@ const costHtml = (c, have) => '<div class="cost">' + RES.map((k, j) => `<span cl
 
 // —— 存档 ——
 function save() { if (!W) return; try { localStorage.setItem(KEY, JSON.stringify({ W, at: Date.now(), speed, tut })); } catch (e) {} }
-function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.W && d.W.v === 1) return d; } catch (e) {} return null; }
+function load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.W && d.W.v === G.VER) return d; } catch (e) {} return null; }
 const pack = () => JSON.stringify({ game: 'six-race', W, at: Date.now(), speed, tut });
 function unpack(s) {   // 只收认得的存档；去掉尖括号引号，再试跑一步，坏档进不来
   try { const cl = v => typeof v === 'string' ? v.replace(/[<>&"'`]/g, '') : Array.isArray(v) ? v.map(cl) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => /^[\w,.-]+$/.test(k) && k !== '__proto__').map(([k, x]) => [k, cl(x)])) : v;
-    const d = cl(JSON.parse(String(s).trim())), w = d.W; if (!w || w.v !== 1 || !w.cities.length || !w.sites.length || w.terrain.length !== N * N || !w.cities.every(c => G.ACTIVE.includes(c.race)) || !Number.isFinite(w.t) || !Number.isFinite(+d.at)) return null;
+    const d = cl(JSON.parse(String(s).trim())), w = d.W; if (!w || w.v !== G.VER || !w.cities.length || !w.sites.length || w.terrain.length !== N * N || !w.cities.every(c => G.ACTIVE.includes(c.race)) || !Number.isFinite(w.t) || !Number.isFinite(+d.at)) return null;
     const q = JSON.parse(JSON.stringify(w)); G.step(q, 1); G.rates(q, q.cities[0]); d.at = Math.min(Date.now(), +d.at); return d; } catch (e) { return null; } }
 function saveSheet() { let d = null, msg = '';
   const got = s => { d = unpack(s); msg = d ? '' : '这不是能用的存档'; if (sheetFn) sheetFn(); }, hm = d => RACE[d.W.cities[0].race].n + '，第 ' + (1 + Math.floor(d.W.t / 86400)) + ' 天';
@@ -48,7 +48,7 @@ const TUT = [
   { t: () => '把城市升到「聚落」', d: '升级' + '主建筑到 3 级，外观会改变', ok: () => me.lv.hall >= 3, go: () => bld('hall') },
   { t: () => '建造' + RACE[me.race].b.spec, d: '这是你这一族的特别建筑', ok: () => me.lv.spec, go: () => bld('spec') },
   { t: () => '占领一座关隘', d: '四座关隘挡住内圈，占到一座就能进去', ok: () => W.sites.some(s => s.type === 'pass' && s.owner === 0), go: () => { go('map'); near('pass'); } },
-  { t: () => '夺取古王座', d: '累计守满 ' + G.HOLD + ' 小时就获胜，要留兵驻守', ok: () => W.over && W.over.o === 0, go: () => { go('map'); cam.x = cam.y = 15; } },
+  { t: () => '夺取古王座', d: '累计守满 ' + G.HOLD + ' 小时就获胜，要留兵驻守', ok: () => W.over && W.over.o === 0, go: () => { go('map'); cam.x = cam.y = G.C0; } },
 ];
 function near(t) { const l = W.sites.filter(s => s.type === t && s.owner < 0 && !(s.back > W.t)).sort((a, b) => a.lv - b.lv || G.dist(a, me) - G.dist(b, me)); if (l[0]) { cam.x = l[0].x; cam.y = l[0].y; sel = l[0]; } }
 
@@ -88,7 +88,7 @@ const dragging = () => document.activeElement && document.activeElement.type ===
 
 function bld(k) {
   open_(() => {
-    const isF = G.isF(k), R = RACE[me.race], n = isF ? G.fName(me.race, k) : R.b[k], l = me.lv[k], why = G.upWhy(W, me, k), to = l + 1, mx = isF ? 10 : B[k].max; let info = '';
+    const isF = G.isF(k), R = RACE[me.race], n = isF ? G.fName(me.race, k) : R.b[k], l = me.lv[k], why = G.upWhy(W, me, k), to = l + 1, mx = isF ? G.F_MAX : B[k].max; let info = '';
     if (isF) info = `每小时产 ${f(G.prodAt(l))} ${RES_N[k]}${to <= mx ? `，下一级 ${f(G.prodAt(to))}` : ''}`; else if (k === 'hall') info = B.hall.d + `。现在可派 ${G.slots(me)} 支部队，占 ${G.siteCap(me)} 个资源点`; else if (k === 'store') info = '每种资源最多存 ' + f(G.cap(me)); else if (k === 'spec') info = R.rule + '。' + G.SPEC_D[me.race]; else if (k === 'mkt') info = B.mkt.d + (l ? `。现在 100 换 ${Math.round(G.tradeRate(me) * 100)}` : ''); else info = B[k].d;
     const need = k === 'hall' && G.HALL_REQ[to] ? '<div class="sm" style="margin:6px 0">升段条件：' + Object.entries(G.HALL_REQ[to]).map(([q, v]) => `<span class="${me.lv[q] >= v ? 'ok' : 'bad'}">${G.isF(q) ? G.fName(me.race, q) : R.b[q]} ${me.lv[q]}/${v}</span>`).join('　') + '</div>' : '';
     const j = isF ? me.jobF : me.jobB, mine = j && j.k === k;
@@ -187,9 +187,10 @@ const inv = (px, py) => { const [p, q] = iso(cam.x, cam.y), a = (px - cw / 2 + p
 function drawMap(now) {
   X.setTransform(dpr, 0, 0, dpr, 0, 0); X.fillStyle = '#0d0c0b'; X.fillRect(0, 0, cw, ch); const z = cam.z, hz = z * .55, forest = {}; W.cities.forEach(c => { if (c.race === 'elf') mark(forest, c, 2.3); }); W.sites.forEach(s => { if (s.owner >= 0 && W.cities[s.owner].race === 'elf' && s.type !== 'camp') mark(forest, s, Math.min(2.1, .6 + (W.t - s.since) / 1800)); });
   const vis = (x, y) => { const [a, b] = sc(x, y); return a > -z * 1.5 && a < cw + z * 1.5 && b > -z * 2 && b < ch + z * 2 && [a, b]; }, q = []; hits = [];
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const p = vis(x, y); if (!p) continue; const i = x + y * N, seen = W.seen[i], t = W.terrain[i], h = hash(x, y), inn = G.inner(x, y); if (!seen) { X.fillStyle = h > .5 ? '#191716' : '#161413'; } else X.fillStyle = forest[i] ? (h > .5 ? '#2c4526' : '#273d22') : t === 'm' ? '#3b3733' : inn ? (h > .5 ? '#5a4c39' : '#544635') : h > .66 ? '#4a5038' : h > .33 ? '#454b35' : '#414732';
+  const cn = [[0, 0], [cw, 0], [0, ch], [cw, ch]].map(c => inv(...c)), lim = (f, i) => Math.max(0, Math.min(N - 1, f(...cn.map(c => c[i])))), xa = Math.floor(lim((...a) => Math.min(...a) - 2, 0)), xb = Math.ceil(lim((...a) => Math.max(...a) + 3, 0)), ya = Math.floor(lim((...a) => Math.min(...a) - 2, 1)), yb = Math.ceil(lim((...a) => Math.max(...a) + 3, 1));
+  for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) { const p = vis(x, y); if (!p) continue; const i = x + y * N, seen = W.seen[i], t = W.terrain[i], h = hash(x, y), inn = G.inner(x, y); if (!seen) { X.fillStyle = h > .5 ? '#191716' : '#161413'; } else X.fillStyle = forest[i] ? (h > .5 ? '#2c4526' : '#273d22') : t === 'm' ? '#3b3733' : inn ? (h > .5 ? '#5a4c39' : '#544635') : h > .66 ? '#4a5038' : h > .33 ? '#454b35' : '#414732';
     X.beginPath(); X.moveTo(p[0], p[1] - hz); X.lineTo(p[0] + z + .6, p[1]); X.lineTo(p[0], p[1] + hz + .6); X.lineTo(p[0] - z - .6, p[1]); X.fill(); if (seen) { if (t === 'm' && !W.sites.some(s => s.type === 'pass' && s.x === x && s.y === y)) q.push([p[1], h > .5 ? 'mt' : 'mt2', p[0], p[1] + hz, fit('mt', z * (2 + h * .35))]); else if ((t === 'f' || forest[i] && h > .3) && !busy(x, y)) q.push([p[1], forest[i] ? (h > .8 ? 't2' : h > .5 ? 't3' : 't1') : h > .5 ? 't2' : 't1', p[0], p[1] + hz * .95, fit('t1', z * 1.9)]); } }
-  X.beginPath(); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (W.seen[x + y * N]) { const p = vis(x, y); if (p) { X.moveTo(p[0], p[1] - hz); X.lineTo(p[0] + z, p[1]); X.lineTo(p[0], p[1] + hz); X.lineTo(p[0] - z, p[1]); } } { const o = sc(0, 0); texOn(X, z / 90, o[0], o[1], .85); }
+  X.beginPath(); for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) if (W.seen[x + y * N]) { const p = vis(x, y); if (p) { X.moveTo(p[0], p[1] - hz); X.lineTo(p[0] + z, p[1]); X.lineTo(p[0], p[1] + hz); X.lineTo(p[0] - z, p[1]); } } { const o = sc(0, 0); texOn(X, z / 90, o[0], o[1], .85); }
   const seenAt = o => W.seen[Math.round(o.x) + Math.round(o.y) * N];
   for (const s of W.sites) { const p = vis(s.x, s.y); if (!p || !(seenAt(s) || s.type === 'pass' || s.type === 'throne')) continue; const gone = s.type === 'camp' && s.back > W.t, k = s.type === 'node' ? 'f_' + s.res : s.type; q.push([p[1] + .5, k, p[0], p[1] + hz * (s.type === 'throne' ? 1.3 : .95), fit(k, z * (s.type === 'throne' ? 3.3 : s.type === 'pass' ? 2.7 : 1.9)), s, gone]); }
   for (const c of W.cities) { const p = vis(c.x, c.y); if (!p || !(seenAt(c))) continue; q.push([p[1] + .6, c.race + '_hall' + (G.stage(c) + 1), p[0], p[1] + hz * .9, z * [1.35, 1.6, 1.95][G.stage(c)], c]); }
@@ -200,7 +201,7 @@ function drawMap(now) {
   for (const [, k, x, y, h, o, gone, flip, m] of q) { if (gone) X.globalAlpha = .3; if (o && o === sel) { X.strokeStyle = '#f2c14e'; X.lineWidth = 3; X.beginPath(); X.ellipse(x, y - hz * .4, z * .8, hz * .8, 0, 0, 7); X.stroke(); } const ow = o && (o.race ? o.id : o.owner); if (o && ow >= 0) { X.fillStyle = OWN[ow]; X.globalAlpha *= .35; X.beginPath(); X.ellipse(x, y - hz * .35, z * .75, hz * .72, 0, 0, 7); X.fill(); X.globalAlpha = gone ? .3 : 1; } if (m) unit(X, k, x, y, h, flip, 'walk', now, m.id); else put(X, k, x, y, h, flip); X.globalAlpha = 1; if (m) { for (let i = 1; i < Math.min(3, Math.ceil(G.sum(m.u) / 30)); i++) unit(X, k, x + (i % 2 ? -1 : 1) * z * .55, y + i * 4, h * .92, flip, 'walk', now, m.id + i * 1.3); if (m.o !== 0) lb.push([W.cities[m.o].name, x, y - h - 4, OWN[m.o]]); }
     if (o) { hits.push([o, x - z * .7, y - h, z * 1.4, h + 14]); const nm = o.race ? o.name : o.type === 'node' ? RES_N[o.res] + ' ' + o.lv : o.type === 'camp' ? '营地 ' + o.lv : o.n; if (z > 25 || o.race || o.type === 'pass' || o.type === 'throne') lb.push([nm + (o.type === 'throne' && o.owner >= 0 ? '（' + W.cities[o.owner].name + '）' : ''), x, y + 7, ow >= 0 ? OWN[ow] : '#d8ccb6']); } }
   lb.forEach(l => tag(X, l[0], l[1], l[2], l[3], undefined, z > 36 ? 13 : 12));
-  const bx = cw - 58, by = 60; X.fillStyle = 'rgba(16,12,10,.85)'; X.fillRect(bx - 6, by - 6, 58, 58); W.cities.forEach(c => { X.fillStyle = OWN[c.id]; X.fillRect(bx + c.x * 1.5 - 2, by + c.y * 1.5 - 2, 5, 5); }); W.sites.forEach(s => { if (s.type === 'pass' || s.type === 'throne') { X.fillStyle = s.owner >= 0 ? OWN[s.owner] : '#887a66'; X.fillRect(bx + s.x * 1.5 - 1, by + s.y * 1.5 - 1, 3, 3); } }); X.strokeStyle = '#efe6d6'; X.lineWidth = 1; X.strokeRect(bx + cam.x * 1.5 - 5, by + cam.y * 1.5 - 5, 10, 10);
+  const bx = cw - 58, by = 60, ms = 45 / N; X.fillStyle = 'rgba(16,12,10,.85)'; X.fillRect(bx - 6, by - 6, 58, 58); W.cities.forEach(c => { X.fillStyle = OWN[c.id]; X.fillRect(bx + c.x * ms - 2, by + c.y * ms - 2, 5, 5); }); W.sites.forEach(s => { if (s.type === 'pass' || s.type === 'throne') { X.fillStyle = s.owner >= 0 ? OWN[s.owner] : '#887a66'; X.fillRect(bx + s.x * ms - 1, by + s.y * ms - 1, 3, 3); } }); X.strokeStyle = '#efe6d6'; X.lineWidth = 1; X.strokeRect(bx + cam.x * ms - 5, by + cam.y * ms - 5, 10, 10);
 }
 const mark = (o, c, r) => { for (let y = Math.max(0, Math.ceil(c.y - r)); y <= Math.min(N - 1, c.y + r); y++) for (let x = Math.max(0, Math.ceil(c.x - r)); x <= Math.min(N - 1, c.x + r); x++) if (G.dist(c, { x, y }) <= r) o[x + y * N] = 1; };
 let occ = null, occW = null; const busy = (x, y) => { if (occW !== W) { occ = {}; occW = W; W.sites.forEach(s => occ[s.x + s.y * N] = 1); W.cities.forEach(c => { for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) if (Math.abs(i) + Math.abs(j) < 2) occ[c.x + i + (c.y + j) * N] = 1; }); } return occ[x + y * N]; };
@@ -208,8 +209,8 @@ let occ = null, occW = null; const busy = (x, y) => { if (occW !== W) { occ = {}
 // 手势
 const P = new Map(); let moved = 0, pin = 0;
 cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.offsetX, e.offsetY]); moved = 0; pin = 0; });
-cv.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) return; const dx = e.offsetX - o[0], dy = e.offsetY - o[1]; P.set(e.pointerId, [e.offsetX, e.offsetY]); moved += Math.abs(dx) + Math.abs(dy); if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) zoom(d / pin, true); pin = d; return; } if (tab === 'map') { const a = dx / cam.z, b = dy / (cam.z * .55); cam.x = Math.max(0, Math.min(29, cam.x - (a + b) / 2)); cam.y = Math.max(0, Math.min(29, cam.y - (b - a) / 2)); } });
-const zoom = (k, pinch) => { if (tab === 'city') { if (k < .97) { go('map'); cam.x = me.x; cam.y = me.y; cam.z = 60; } return; } if (tab !== 'map') return; cam.z = Math.max(16, Math.min(78, cam.z * k)); if (cam.z >= 78 && k > 1.02 && G.dist(cam, me) < 3) { cam.z = 60; go('city'); } };
+cv.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) return; const dx = e.offsetX - o[0], dy = e.offsetY - o[1]; P.set(e.pointerId, [e.offsetX, e.offsetY]); moved += Math.abs(dx) + Math.abs(dy); if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) zoom(d / pin, true); pin = d; return; } if (tab === 'map') { const a = dx / cam.z, b = dy / (cam.z * .55); cam.x = Math.max(0, Math.min(N - 1, cam.x - (a + b) / 2)); cam.y = Math.max(0, Math.min(N - 1, cam.y - (b - a) / 2)); } });
+const zoom = (k, pinch) => { if (tab === 'city') { if (k < .97) { go('map'); cam.x = me.x; cam.y = me.y; cam.z = 60; } return; } if (tab !== 'map') return; cam.z = Math.max(13, Math.min(78, cam.z * k)); if (cam.z >= 78 && k > 1.02 && G.dist(cam, me) < 3) { cam.z = 60; go('city'); } };
 const up = e => { if (!P.delete(e.pointerId) || moved > 9 || P.size) return; tap(e.offsetX, e.offsetY); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => P.delete(e.pointerId));
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY > 0 ? .9 : 1.11); }, { passive: false });
 function tap(px, py) { if (tab === 'city') { const s = Math.min(cw / 390, ch / 640), x = (px - (cw - 390 * s) / 2) / s, y = (py - Math.max(-70 * s, (ch - 640 * s) / 2 - 20 * s)) / s; const h = hits.filter(h => x >= h[1] && x <= h[1] + h[3] && y >= h[2] && y <= h[2] + h[4]).pop(); if (h) bld(h[0]); return; }
