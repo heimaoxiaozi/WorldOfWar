@@ -65,7 +65,7 @@ $('nav').innerHTML = NAV.map(([k, n, d]) => `<button data-n="${k}"><svg width="2
 function go(t) { tab = t; close(); const p = $('page'), c = t === 'city' || t === 'map'; p.style.display = c ? 'none' : 'block'; p.scrollTop = 0; if (t === 'rep') repSeen = W.reports[0] ? W.reports[0].id : 0; ui(); }
 // 速度：点一下在 1× 和 10× 之间换；暂停、存档在菜单里
 $('spd').onclick = () => { if (paused) paused = false; else speed = speed === 1 ? 10 : 1; toast(speed === 1 ? '1×：和现实一样快' : '10×：现实 1 分钟 = 游戏 10 分钟'); ui(); };
-$('menu').onclick = () => open_(() => `<h2>菜单</h2><div style="display:grid;gap:8px;margin-top:12px"><button ${on('mp', () => { paused = !paused; close(); ui(); })}>${paused ? '继续游戏' : '暂停'}</button><button ${on('mk', perkSheet)}>我的能力（${(me.pk || []).length} / 7）</button><button ${on('ms', saveSheet)}>存档（导出 / 导入）</button><div class="seg"><button class="${SO.m ? 'on' : ''}" ${on('mm', () => { sndSet('m'); sheetFn(); })}>音乐：${SO.m ? '开' : '关'}</button><button class="${SO.s ? 'on' : ''}" ${on('mz', () => { sndSet('s'); sheetFn(); })}>音效：${SO.s ? '开' : '关'}</button></div></div>`);
+$('menu').onclick = () => open_(() => `<h2>菜单</h2><div style="display:grid;gap:8px;margin-top:12px"><button ${on('mp', () => { paused = !paused; close(); ui(); })}>${paused ? '继续游戏' : '暂停'}</button><button ${on('mk', perkSheet)}>我的能力（${(me.pk || []).length} / 7）</button><button ${on('ms', saveSheet)}>存档（导出 / 导入）</button><button ${on('mn', () => open_(() => `<h2>更新记录</h2><div class="nl">${newsAll()}</div>`))}>更新记录</button><div class="seg"><button class="${SO.m ? 'on' : ''}" ${on('mm', () => { sndSet('m'); sheetFn(); })}>音乐：${SO.m ? '开' : '关'}</button><button class="${SO.s ? 'on' : ''}" ${on('mz', () => { sndSet('s'); sheetFn(); })}>音效：${SO.s ? '开' : '关'}</button></div></div>`);
 $('res').onclick = () => open_(() => { const r = G.rates(W, me), K = G.cap(me); return `<h2>资源</h2>${RES.map(k => { const n = k === 'g' ? r.net : r[k]; return `<div class="row" style="border-top:1px solid var(--line);padding:9px 0;margin-top:0"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round" stroke="${RI[k][0]}"><path d="${RI[k][1]}"/></svg><b style="width:24px">${RES_N[k]}</b><span class="gr num">${f(me.res[k])} <span class="dim">/ ${f(K)}</span></span><span class="num ${n < 0 ? 'bad' : 'ok'}">${n < 0 ? '' : '+'}${f(n)} 每小时</span></div>`; }).join('')}<p class="sm dim" style="margin:8px 0 0">${r.burn != null ? '军队每小时耗铁 ' + f(r.burn) : '军队每小时吃粮 ' + f(r.eat)}，已经扣掉。存满就不再增加，升级${RACE[me.race].b.store}可以存更多。</p>`; });
 let sig = '';
 function ui() {
@@ -291,6 +291,7 @@ function tap(px, py) { if (tab === 'city') { const [s, ox, oy] = cityFit(), x = 
   if (px > cw - 66 && py > 52 && py < 114) { cam.x = me.x; cam.y = me.y; return; } const h = hits.filter(h => px >= h[1] && px <= h[1] + h[3] && py >= h[2] && py <= h[2] + h[4]).sort((a, b) => Math.hypot(a[1] + a[3] / 2 - px, a[2] + a[4] / 2 - py) - Math.hypot(b[1] + b[3] / 2 - px, b[2] + b[4] / 2 - py))[0]; if (h) siteSheet(h[0].race ? { k: 'city', i: h[0].id } : { k: 'site', i: h[0].id }); else { sel = null; const [a, b] = inv(px, py), x = Math.round(a), y = Math.round(b); if (x >= 0 && y >= 0 && x < N && y < N) { if (!W.seen[x + y * N]) lookSheet({ k: 'pt', x, y }); } } }
 function lookSheet(to) { open_(() => { const y = G.lookWhy(W, to), sp = SPR[me.race + '_sc'] || SPR[me.race + '_h']; return `<div class="bh"><span class="bart"><img alt="" src="${sp[0]}"></span><div><h2>派侦察兵探路</h2><p>打开沿路和终点四周的地图。不占出征部队，也不会损兵。</p></div></div><div class="bs"><span>距离</span><b class="num">${G.dist(me, to).toFixed(1)} 格</b></div><button class="go wide ${y ? 'no' : ''}" ${on('lk', () => { const e = G.look(W, to); if (e) return toast(e); play('scout'); play('gallop', .35); close(); sel = null; save(); ui(); })}>${y || '出发'}<small class="num">${CLK}${dur(G.lookSecs(W, to))}</small></button>`; }); sel = to; }
 
+/*NEWS*/
 /*FIGHT*/
 /*HOME*/
 // —— 主循环 ——
@@ -308,7 +309,7 @@ function frame(now) {
 }
 addEventListener('visibilitychange', () => { if (document.hidden) save(); else { last = performance.now(); ground = null; } });
 cv.addEventListener('contextrestored', () => { ground = null; pat = null; });   // 手机切回来时重画
-size(); const boot = async d => { const t0 = Date.now(), L = $('ld'); while (ldN < ldAll && Date.now() - t0 < 12000) { L.firstChild.textContent = '载入中 ' + Math.floor(ldN / ldAll * 100) + '%'; await new Promise(r => setTimeout(r, 60)); } L.remove(); if (d && d.W) { begin(d); go('city'); } else { hsave = load(); pick(); } requestAnimationFrame(loop); };
+size(); const boot = async d => { const t0 = Date.now(), L = $('ld'); while (ldN < ldAll && Date.now() - t0 < 12000) { L.firstChild.textContent = '载入中 ' + Math.floor(ldN / ldAll * 100) + '%'; await new Promise(r => setTimeout(r, 60)); } L.remove(); newsCheck(); if (d && d.W) { begin(d); go('city'); } else { hsave = load(); pick(); } requestAnimationFrame(loop); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => W ? { W, at: Date.now(), speed, tut } : {}); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
 // —— 新版本提醒 ——  版本号由 build.py 写进来；线上 version.json 不同就弹窗
 const BUILD = '__BUILD__'; let upLater = 0;
@@ -321,5 +322,5 @@ async function checkUp() {
 }
 setInterval(checkUp, 3 * 60e3); setTimeout(checkUp, 4000); addEventListener('visibilitychange', () => setTimeout(checkUp, 600));
 music('m_map');
-window.DBG = { get FR() { return FR; }, get AC() { return AC; }, BF, checkUp, cam, fight, choose, HM, get W() { return W; }, go, bld, siteSheet, setup, G };
+window.DBG = { newsCheck, get FR() { return FR; }, get AC() { return AC; }, BF, checkUp, cam, fight, choose, HM, get W() { return W; }, go, bld, siteSheet, setup, G };
 }
