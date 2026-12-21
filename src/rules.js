@@ -514,7 +514,8 @@ function step(w, dt) {
   for (const s of w.sites) if (s.owner < 0 && s.heal && T - s.heal > 3600) { s.heal = 0; s.g = mix(() => R_(w), GUARD[s.type][s.lv] || GUARD[s.type]); }
   stepTowns(w, dt); stepCo(w); stepAlly(w); stepEv(w); stepWish(w); stepNb(w); for (const c of w.cities) if (c.tfav && w.t >= c.tfav) { c.tfav = 0; fav(c, 10); }
   // 古王座：累计占领时间，先满 HOLD 小时者胜
-  const th = w.sites[4]; if (th.owner >= 0 && !w.over) { const h = w.hold[th.owner] = (w.hold[th.owner] || 0) + dt; if (h >= HOLD * 3600) { w.over = { o: th.owner, t: T }; note(w, w.cities[th.owner].name + ' 成为大陆之主！'); } }
+  const th = w.sites[4]; if (th.owner >= 0 && !w.over) { const h0 = w.hold[th.owner] || 0, h = w.hold[th.owner] = w.off ? Math.max(h0, Math.min(h0 + dt, (HOLD - 1) * 3600)) : h0 + dt;   // 离线时最多算到剩一小时，不会分出胜负
+    if (h >= HOLD * 3600) { w.over = { o: th.owner, t: T }; note(w, w.cities[th.owner].name + ' 成为大陆之主！'); } }
   if (!w.cities[0].ai) { const k = Math.floor(T / 60); if (k !== w.rv) { w.rv = k; reveal(w); } }
 }
 function run(w, total) { const dt = total > 7200 ? 20 : 5; while (total > 0) { const d = Math.min(dt, total); step(w, d); total -= d; } }
