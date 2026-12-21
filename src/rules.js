@@ -75,8 +75,8 @@ const F_MAX = 15, HALL_MAX = 15, eff = c => (c.lv.hall + 1) / 2;   // eff：折�
 const isF = k => k.length === 1;
 const lvMax = (c, k) => k === 'hall' ? HALL_MAX : Math.min(15, c.lv.hall + 1);
 const cost = (k, to, c) => (isF(k) ? F[k].c.map(v => v * Math.pow(1.6, to - 1)) : B[k].c.map(v => v * Math.pow(B[k].k, to - 1))).map(v => Math.round(v * (has(c, 'cheap') ? .85 : 1) / 5) * 5);
-const EARLY = 5, early = c => c.lv.hall < EARLY ? 2 : 1;   // 主城 5 级前，自己田矿的产量加倍（电脑也一样）；试过只减时间，几乎没用，卡的是资源
-const secs = (c, k, to) => Math.round((isF(k) ? 25 * Math.pow(1.5, to - 1) : B[k].t * Math.pow(B[k].tk, to - 1)) / (1 + .04 * eff(c)) * (has(c, 'fast') ? .8 : 1));
+const EARLY = 5, early = c => c.lv.hall < EARLY ? 2 : 1;   // 主城 5 级前，自己田矿的产量加倍，建造和练兵时间减半（电脑也一样）
+const secs = (c, k, to) => Math.round(1 / early(c) * (isF(k) ? 25 * Math.pow(1.5, to - 1) : B[k].t * Math.pow(B[k].tk, to - 1)) / (1 + .04 * eff(c)) * (has(c, 'fast') ? .8 : 1));
 // 升段条件
 const HALL_REQ = { 5: { g: 3, w: 3, c: 3, i: 3, bar: 2, store: 3 }, 8: { bar: 5, wall: 2, store: 6 }, 10: { g: 7, w: 7, c: 7, i: 7, bar: 6, wall: 4, spec: 4, store: 7 },
   13: { g: 10, w: 10, c: 10, i: 10, bar: 9, wall: 6, spec: 7, store: 10 }, 15: { g: 12, w: 12, c: 12, i: 12, bar: 11, wall: 9, store: 11 } };
@@ -225,9 +225,9 @@ const eatOf = (c, u) => UK.reduce((a, k) => a + (u[k] || 0) * UNIT[k].eat, 0) * 
 function allUnits(w, c) { const u = Object.assign({}, c.u); w.marches.forEach(m => { if (m.o === c.id) add(u, m.u); }); owned(w, c.id).forEach(s => { if (s.gar) add(u, s.gar); }); return u; }
 const foodUse = (w, c) => eatOf(c, allUnits(w, c));
 const unitCost = (c, k) => k === 'm' ? RES.map((_, j) => Math.round(1.2 * mercs(c.merc).reduce((a, m) => a + UNIT[m.k].c[j], 0) / mercs(c.merc).length)) : UNIT[k].c.map(v => Math.round(v * RACE[c.race].cost));
-const unitSecs = (c, k) => (k === 'm' ? 26 : UNIT[k].t * RACE[c.race].time) / (1 + .15 * c.lv.bar) / (has(c, 'quick') ? 1.25 : 1);
+const unitSecs = (c, k) => 1 / early(c) * (k === 'm' ? 26 : UNIT[k].t * RACE[c.race].time) / (1 + .15 * c.lv.bar) / (has(c, 'quick') ? 1.25 : 1);
 // 虫族：卵
-const eggRate = c => c.race === 'bug' && c.lv.spec ? (30 + 5.5 * c.lv.spec) * (has(c, 'b_twin') ? 1.5 : 1) : 0, eggCap = c => 100 + 27 * c.lv.spec;
+const eggRate = c => c.race === 'bug' && c.lv.spec ? early(c) * (30 + 5.5 * c.lv.spec) * (has(c, 'b_twin') ? 1.5 : 1) : 0, eggCap = c => 100 + 27 * c.lv.spec;
 
 // —— 指令 ——（成功回 null，失败回原因）
 function upWhy(w, c, k) {
