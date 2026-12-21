@@ -3,7 +3,7 @@
 import os,re,json,hashlib
 S=os.path.dirname(os.path.abspath(__file__));R=lambda f:open(os.path.join(S,f),encoding='utf-8').read()
 O=os.path.join(S,'..','public') if os.path.basename(S)=='src' else S
-T=json.loads(R('sprites.json'));p=R('page.html');S2=json.loads(R('audio.json'));NW=json.loads(R('news.json'));GJ=R('game.js').replace('/*SOUND*/',R('sound.js')).replace('/*FIGHT*/',R('vfx.js')+'\n'+R('fight.js')).replace('/*NEWS*/',R('news.js'))
+T=json.loads(R('sprites.json'));p=R('page.html');S2=json.loads(R('audio.json'));NW=json.loads(R('news.json'));GJ=R('game.js').replace('/*SOUND*/',R('sound.js')).replace('/*FIGHT*/',R('vfx.js')+'\n'+R('fight.js')).replace('/*NEWS*/',R('news.js')).replace('/*TALK*/',R('talk.js'))
 def make(spr,art,aud):
     q=p
     for k,f in(('/*RULES*/',R('rules.js')),('/*SPRITES*/',json.dumps(spr)),('/*AUDIO*/',json.dumps(aud)),('/*NEWSJ*/',json.dumps(NW,ensure_ascii=False)),('/*GAME*/',(('window.ART='+json.dumps(art)+';\n') if art else '')+GJ),('/*HOME*/',R('home.js'))):q=q.replace(k,f)
