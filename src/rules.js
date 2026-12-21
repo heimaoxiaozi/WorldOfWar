@@ -142,8 +142,9 @@ function power(side, foe) { const f = share(foe), nf = sum(foe.u); for (const k 
 function battle(a, d, wall = 0, base = 0) {
   if (has(a, 'breach')) wall *= .5; wall *= 1 + skIs(a, 'wall') + skIs(d, 'wall'); const siege = (a.u.x || 0) * (has(a, 'd_maw') ? 20 : 10) * (evOf(a, 'x') === 'p' ? 1.6 : 1); const w = wall * Math.max(.1, 1 - siege / (60 + wall * 600));   // 攻城兵削弱城墙
   const A = power(a, d), D = (power(d, a) + base) * (1 + w) * (a.fear ? .9 : 1), win = A > D;
-  const loss = Math.pow(Math.min(A, D) / Math.max(A, D, 1), 1.5);
-  return { win, A: Math.round(A), D: Math.round(D), wallUsed: w, lossA: win ? loss : 1, lossD: win ? 1 : loss };
+  // 完胜：对方一个兵都没有，或战力是对方 5 倍以上，赢的一方不损兵
+  const none = win ? !UK.some(k => d.u[k] > 0) && !(d.u.m > 0) || A >= D * 5 : D >= A * 5, loss = none ? 0 : Math.pow(Math.min(A, D) / Math.max(A, D, 1), 1.5);
+  return { win, clean: none, A: Math.round(A), D: Math.round(D), wallUsed: w, lossA: win ? loss : 1, lossD: win ? 1 : loss };
 }
 const cut0 = (a, b) => { const o = {}; for (const k of [...UK, 'm']) { const n = (a[k] || 0) - (b[k] || 0); if (n > 0) o[k] = n; } return o; };
 const cut = (u, f) => { const o = {}; for (const k of [...UK, 'm']) if (u[k]) { const x = Math.min(u[k], Math.round(u[k] * f)); if (x) o[k] = x; } return o; };
