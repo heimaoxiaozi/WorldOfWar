@@ -256,7 +256,7 @@ function rates(w, c) {
 }
 const eatOf = (c, u) => UK.reduce((a, k) => a + (u[k] || 0) * UNIT[k].eat, 0) * RACE[c.race].eat * (has(c, 'b_diet') ? .7 : 1) + (u.m || 0) * 3.6;
 function allUnits(w, c) { const u = Object.assign({}, c.u); w.marches.forEach(m => { if (m.o === c.id) add(u, m.u); }); owned(w, c.id).forEach(s => { if (s.gar) add(u, s.gar); }); return u; }
-const foodUse = (w, c) => eatOf(c, allUnits(w, c));
+const foodUse = (w, c) => { const u = Object.assign({}, c.u); owned(w, c.id).forEach(s => { if (s.gar) add(u, s.gar); }); return eatOf(c, u); }; // 行军路上自带干粮不吃粮；在家和驻守的兵照吃
 const unitCost = (c, k) => k === 'm' ? RES.map((_, j) => Math.round(1.2 * mercs(c.merc).reduce((a, m) => a + UNIT[m.k].c[j], 0) / mercs(c.merc).length)) : UNIT[k].c.map(v => Math.round(v * RACE[c.race].cost));
 const unitSecs = (c, k) => 1 / early(c) * (k === 'm' ? 26 : UNIT[k].t * RACE[c.race].time) / (1 + .15 * c.lv.bar) / (has(c, 'quick') ? 1.25 : 1);
 // 虫族：卵
