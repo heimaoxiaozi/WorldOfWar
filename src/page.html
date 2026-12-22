@@ -37,6 +37,8 @@ input[type=range]{width:100%;accent-color:var(--ac);height:36px;margin:0}
 #alert.c{left:auto;max-width:44%;gap:4px}#alert.c button{min-height:28px;padding:0 8px;font-size:12px}#alert.c .mo{padding:0 6px}#alert.c .evb svg{width:14px;height:14px}
 /* 受攻警告：屏幕四周淡淡的红光，越近闪越快；不挡点击 */
 #warn{position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 44px 4px rgba(200,36,18,.42),inset 0 0 0 2px rgba(230,70,40,.4);opacity:0;transition:opacity .6s}#warn.on{opacity:1;animation:wb var(--wd,2.4s) ease-in-out infinite}#warn.st{animation:none;opacity:.75}@keyframes wb{0%,100%{opacity:.3}50%{opacity:1}}
+/* 费用那一排和下面的按钮之间留空，免得黏在一起 */
+#sheet .cost + button,#sheet .cost + .seg,#sheet .cost + .act{margin-top:10px}
 #alert .pka{background:#5a4218;border-color:var(--ac);color:#ffe9bd;font-weight:700}
 .card{background:rgba(28,23,19,.94);border:1px solid var(--line);border-radius:5px;padding:8px 10px}
 .q{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;font-size:13px;align-items:center}.pb{height:5px;background:#120f0c;border-radius:2px;overflow:hidden}.pb i{display:block;height:100%;background:var(--ac)}
