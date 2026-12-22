@@ -495,5 +495,5 @@ async function checkUp() {
 }
 setInterval(checkUp, 3 * 60e3); setTimeout(checkUp, 4000); addEventListener('visibilitychange', () => setTimeout(checkUp, 600));
 music('m_map');
-window.DBG = { evKey, ROLE, HITS, SHOTS, layers, shoot, shotHit, vfx, fShot, walkSheet, unit, newsCheck, get FR() { return FR; }, get AC() { return AC; }, BF, checkUp, cam, fight, choose, HM, get W() { return W; }, go, bld, siteSheet, setup, G };
+window.DBG = { get IMG() { return IMG; }, evKey, ROLE, HITS, SHOTS, layers, shoot, shotHit, vfx, fShot, walkSheet, unit, newsCheck, get FR() { return FR; }, get AC() { return AC; }, BF, checkUp, cam, fight, choose, HM, get W() { return W; }, go, bld, siteSheet, setup, G };
 }
