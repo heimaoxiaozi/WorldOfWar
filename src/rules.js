@@ -73,7 +73,9 @@ Object.assign(B, {
   vau: { d: '主城被攻破时，保住一部分资源', c: [60, 90, 130, 70], k: 1.46, t: 50, tk: 1.52, max: 15 },
   alt: { d: '花资源放一次效果，要隔几小时才能再放', c: [100, 90, 100, 60], k: 1.46, t: 50, tk: 1.52, max: 15 },
 });
-const lvOf = (c, k) => c.lv[k] || 0, nbCap = c => NB_AT.filter(h => c.lv.hall >= h).length, nbUsed = c => NB.filter(k => lvOf(c, k) || c.jobB && c.jobB.k === k), freeCap = c => FREE_AT.filter(h => c.lv.hall >= h).length;
+// 施工队：田地一条、工匠一条；主城 8 级多一条通用的（田地、建筑都能用）
+const JOB3_AT = 8, JOBS = ['jobB', 'jobF', 'jobX'], jobOf = (c, k) => { for (const j of JOBS) if (c[j] && c[j].k === k) return c[j]; return null; }, jobN = c => JOBS.filter(j => c[j]).length, jobCap = c => c.lv.hall >= JOB3_AT ? 3 : 2;
+const lvOf = (c, k) => c.lv[k] || 0, nbCap = c => NB_AT.filter(h => c.lv.hall >= h).length, nbUsed = c => NB.filter(k => lvOf(c, k) || jobOf(c, k)), freeCap = c => FREE_AT.filter(h => c.lv.hall >= h).length;
 const fixNb = c => { for (const k of NB) if (c.lv[k] == null) c.lv[k] = 0; if (!c.nb) c.nb = []; if (!c.free) c.free = []; if (!c.wnd) c.wnd = {}; };
 const SPEC_D = { human: '每级可多雇 17 名佣兵', bug: '每级产卵更快，可存更多卵', demon: '每级让献祭效果更好', elf: '每级让森林防守 +1.4%', yao: '每级多魅惑 0.7% 败兵', mech: '每级省 3.3% 铁耗，战力 +0.35%', sea: '每级让涨潮战力 +0.7%', tomb: '每级多复活 1% 的兵' };
 // 各族资源点的名字（没有写的用 F 里的通用名）
@@ -233,7 +235,8 @@ const townUnitSecs = (c, s, k) => unitSecs(c, k) / (s.town.k === 'camp' ? campMu
 function townTrain(w, c, id, k, n) { const y = townTrainWhy(w, c, id, k, n); if (y) return y; const s = w.sites[id], per = townUnitSecs(c, s, k); pay(c.res, unitCost(c, k).map(v => v * n)); s.town.train = { k, n, left: n, per, next: w.t + per }; return null; }
 // 3 级小城是分城：什么类型都能练兵、出兵；军营一开始就能
 const isBase = t => t.k === 'camp' || t.lv >= 3;
-const canSendFrom = (w, c, id) => { const s = w.sites[id]; return !!s && s.owner === c.id && townOn(s) && isBase(s.town); };
+// 自己的资源点、关隘、王座有驻军，都能当出发点（营地不行）
+const canSendFrom = (w, c, id) => { const s = w.sites[id]; return !!s && s.owner === c.id && s.type !== 'camp'; };
 const pool = (w, c, from) => from == null ? c.u : (canSendFrom(w, c, from) && w.sites[from].gar) || {};
 function stepTowns(w, dt) {
   const T = w.t; for (const c of w.cities) c.capX = 0;
@@ -262,14 +265,14 @@ const eggRate = c => c.race === 'bug' && c.lv.spec ? early(c) * (30 + 5.5 * c.lv
 // —— 指令 ——（成功回 null，失败回原因）
 function upWhy(w, c, k) {
   const to = c.lv[k] + 1; if (to > (isF(k) ? F_MAX : B[k].max)) return '已到最高级';
-  if (isF(k) ? c.jobF : c.jobB) return isF(k) ? '田地正在升级' : '工匠正在忙';
+  if (jobOf(c, k)) return '正在升级'; if (isF(k) ? c.jobF : c.jobB) { if (c.ai || c.lv.hall < JOB3_AT) return isF(k) ? '田地正在升级' + (c.ai ? '' : '（' + RACE[c.race].b.hall + ' ' + JOB3_AT + ' 级多一条施工队）') : '工匠正在忙' + (c.ai ? '' : '（' + RACE[c.race].b.hall + ' ' + JOB3_AT + ' 级多一条施工队）'); if (c.jobX) return '三条施工队都在忙'; }
   if (NB.includes(k) && !c.lv[k] && nbUsed(c).length >= nbCap(c)) return nbCap(c) < NB_AT.length ? RACE[c.race].b.hall + '到 ' + NB_AT[nbCap(c)] + ' 级才有空地' : '没有空地了，要先拆一座';
   if (to > lvMax(c, k)) return '先升级' + RACE[c.race].b.hall;
   if (k === 'hall' && HALL_REQ[to]) for (const q in HALL_REQ[to]) if (c.lv[q] < HALL_REQ[to][q]) return '还需要' + (isF(q) ? fName(c.race, q) : RACE[c.race].b[q]) + ' ' + HALL_REQ[to][q] + ' 级';
   const m = cost(k, to, c); if (m.some(v => v > cap(c))) return '先升级' + RACE[c.race].b.store; if (!can(c.res, m)) return '资源不够'; return null;
 }
-function upgrade(w, c, k) { const y = upWhy(w, c, k); if (y) return y; const to = c.lv[k] + 1; pay(c.res, cost(k, to, c)); const t = secs(c, k, to); c[isF(k) ? 'jobF' : 'jobB'] = { k, to, end: w.t + t, total: t }; if (NB.includes(k) && !c.nb.includes(k)) { let i = 0; while (c.nb[i]) i++; c.nb[i] = k; } return null; }
-function razeWhy(c, k) { return !NB.includes(k) || !c.lv[k] ? '没有这座建筑' : c.jobB && c.jobB.k === k ? '正在施工' : k === 'cou' && (c.mis || []).length ? '武将还没回来' : null; }
+function upgrade(w, c, k) { const y = upWhy(w, c, k); if (y) return y; const to = c.lv[k] + 1; pay(c.res, cost(k, to, c)); const t = secs(c, k, to); c[!c[isF(k) ? 'jobF' : 'jobB'] ? isF(k) ? 'jobF' : 'jobB' : 'jobX'] = { k, to, end: w.t + t, total: t }; if (NB.includes(k) && !c.nb.includes(k)) { let i = 0; while (c.nb[i]) i++; c.nb[i] = k; } return null; }
+function razeWhy(c, k) { return !NB.includes(k) || !c.lv[k] ? '没有这座建筑' : jobOf(c, k) ? '正在施工' : k === 'cou' && (c.mis || []).length ? '武将还没回来' : null; }
 function raze(w, c, k) { const y = razeWhy(c, k); if (y) return y; c.lv[k] = 0; c.nb[c.nb.indexOf(k)] = null; if (k === 'tac') c.tk = null; if (k === 'hos') { c.wnd = {}; c.heal = null; } return null; }
 // 自由地：等级跟着那种资源的田，每块多三分之一；改种停产半小时
 const FREE_ADD = 1 / 3, FREE_WAIT = 1800, freeN = (w, c, k) => (c.free || []).filter(f => f && f.k === k && f.t <= w.t).length;
@@ -422,6 +425,12 @@ const posOf = (w, m) => { const f = Math.min(1, Math.max(0, (w.t - m.t0) / (m.t1
 // 道路：路线上在自己地盘里的那段，走得快一倍（电脑也一样）；只有大地图有
 function roadMul(w, c, a, b) { if (!big()) return 1; const own = owned(w, c.id), L = [[c, 5 + stage(c)]]; for (const s of own) if (s.type !== 'camp') L.push([s, s.town ? 5 : 3]); let n = 0; for (let i = 0; i <= 12; i++) { const p = { x: a.x + (b.x - a.x) * i / 12, y: a.y + (b.y - a.y) * i / 12 }; if (L.some(([o, r]) => dist(o, p) <= r)) n++; } const mid = regAt(w, (a.x + b.x) / 2, (a.y + b.y) / 2), slow = [regAt(w, a.x, a.y), mid, regAt(w, b.x, b.y)].filter(Boolean).length / 3; return (1 - n / 13 * .5) * (1 + .18 * slow); }
 function goHome(w, m, loot) { const c = w.cities[m.o], back = m.from != null && canSendFrom(w, c, m.from) ? w.sites[m.from] : c, p = posOf(w, m), d = marchSecs(c, m.u, p, back, m.gen, m.mode === 'scout' || m.mode === 'look') * roadMul(w, c, p, back); Object.assign(m, { hs: back === c ? null : m.from, x0: p.x, y0: p.y, x1: back.x, y1: back.y, t0: w.t, t1: w.t + d, home: 1, loot: loot || null }); }
+// 回程改道：打完回程的部队，从当前位置直接去下一个目标；带的资源马上送回主城
+function redirWhy(w, id, to) { const m = w.marches.find(q => q.id === id), c = w.cities[0]; if (!m || m.o !== 0 || !m.home || m.mode === 'aid' || m.mode === 'scout' || m.mode === 'look') return '这支部队不能改道'; if (!sum(m.u)) return '这支部队没有兵';
+  const t = target(w, to); if (to.k === 'city' && to.i === 0) return '这是你自己的城'; if (to.k === 'site' && t.owner === 0) return '这里已经是你的'; if (to.k === 'site' && t.safe > w.t) return '关隘刚易主，保护中'; if (needPass(w, 0, t)) return '要先占领一座关隘，才能进入内圈'; if (held(w, 0, to)) return '停战中，不能进攻'; if (to.k === 'city' && t.shield > w.t) return '对方有保护'; if (to.k === 'site' && t.type === 'camp' && t.back > w.t) return '营地已被清空'; return null; }
+function redirect(w, id, to, stay) { const y = redirWhy(w, id, to); if (y) return y; const m = w.marches.find(q => q.id === id), c = w.cities[0], t = target(w, to), p = posOf(w, m);
+  if (m.loot) RES.forEach(k => c.res[k] = Math.max(c.res[k], Math.min(cap(c), c.res[k] + (m.loot[k] || 0)))); if (to.k === 'city') c.shield = 0;
+  const d = marchSecs(c, m.u, p, t, m.gen) * roadMul(w, c, p, t); Object.assign(m, { to, mode: 'atk', home: 0, hs: null, loot: null, sac: 0, stay: !!stay, x0: p.x, y0: p.y, x1: t.x, y1: t.y, t0: w.t, t1: w.t + d }); return null; }
 function recall(w, id) { const m = w.marches.find(q => q.id === id); if (!m || m.home) return '已经在回程'; goHome(w, m); return null; }
 function callGar(w, c, sid) { const s = w.sites[sid]; if (s.owner !== c.id || !s.gar || !sum(s.gar)) return '没有守军'; const d = marchSecs(c, s.gar, s, c) * roadMul(w, c, s, c); w.marches.push({ id: w.mid++, o: c.id, race: c.race, merc: c.merc, to: { k: 'site', i: sid }, u: s.gar, mode: 'gar', gen: null, sac: 0, x0: s.x, y0: s.y, x1: c.x, y1: c.y, t0: w.t, t1: w.t + d, home: 1 }); s.gar = null; return null; }
 const sacMax = c => has(c, 'd_blood') ? .3 : .2;
@@ -524,7 +533,7 @@ function step(w, dt) {
   for (const c of w.cities) {
     const r = rates(w, c), K = cap(c); RES.forEach(k => { const v = (k === 'g' ? r.net : r[k]) * dt / 3600; if (v < 0 || c.res[k] < K) c.res[k] = v > 0 ? Math.min(K, c.res[k] + v) : c.res[k] + v; });
     if (c.res.g < 0) { c.starve = (c.starve || 0) - c.res.g; c.res.g = 0; while (c.starve > 4) { c.starve -= 4; const k = [...UK, 'm'].sort((a, b) => (c.u[b] || 0) - (c.u[a] || 0))[0]; if (c.u[k] > 0) c.u[k]--; else { c.starve = 0; break; } } }
-    for (const j of ['jobB', 'jobF']) if (c[j] && c[j].end <= T) { const o = c[j]; c.lv[o.k] = o.to; c[j] = null; if (o.k === 'hall') { if (!c.ai) { reveal(w); if (o.to % 5 === 0) c.evo = 1; } } }
+    for (const j of JOBS) if (c[j] && c[j].end <= T) { const o = c[j]; c.lv[o.k] = o.to; c[j] = null; if (o.k === 'hall') { if (!c.ai) { reveal(w); if (o.to % 5 === 0) c.evo = 1; } } }
     if (c.gens.length < 5 && addGens(c) && !c.ai) c.newG = c.gens.length;
     if (c.jobU && c.jobU.end <= T) { const o = c.jobU; c.tr = c.tr || {}; c.tr[o.k] = { lv: o.to, ev: trOf(c, o.k).ev }; c.jobU = null; if (!c.ai && o.to === 5) c.evoU = o.k; }
     for (const tq of ['train', 'train2']) if (c[tq]) { const q = c[tq]; while (q.left && q.next <= T) { q.left--; c.u[q.k] = (c.u[q.k] || 0) + 1; q.next += q.per; } if (!q.left) c[tq] = null; }
@@ -594,6 +603,6 @@ function attack(w, c, rnd) {
   if (!best) return false; const e = send(w, c, best.to, best.u, { gen: best.gen, sac: best.sac, stay: best.stay }); if (!e && best.to.k === 'city') c.grudge[best.to.i] = Math.max(0, (c.grudge[best.to.i] || 0) - 1); if (!e && best.to.k === 'city' && best.to.i === 0 && (c.grudge[0] || 0) >= 1) say(w, c, 'come'); return !e;
 }
 const might = (w, c) => { const u = allUnits(w, c); return Math.round([...UK, 'm'].reduce((a, k) => a + (u[k] || 0) * uP(c, k), 0)); };
-root.G = { ruinOf, merWhy, merBuy, fixRuin, MER_T, startU, SHD_T, shdFree, shdWhy, shdOn, NB, NB_AT, FREE_AT, FREE_WAIT, FREE_ADD, lvOf, nbCap, nbUsed, freeCap, fixNb, razeWhy, raze, freeN, plant, MIS, misCap, misSecs, misXp, misGain, misWhy, misGo, bedCap, bedN, healCost, healSecs, healWhy, heal, TAC, tacOf, tacWhy, tacSet, vaultOf, towDef, ALT, altWait, altCost, altWhy, altCast, buffOn, REG, regAt, regMul, TRO, BOSS_LOOT, roadMul, isBase, met, wishAns, ASK_T, WISH_NO, WISH_BAD, useMap, townMax, giftFav, wishOf, wishWhy, wishGive, WISH_FAV, beastNeed, evAt, evStart, FAV_AT, favOf, allied, shaky, giftCost, giftWhy, gift, allyWhy, ally, aidWhy, aid, unally, betrayWhy, coJoin, peace, truceT, truceCost, truceWhy, truce, coOn, held, TRUCE_T, EARLY, early, earlyP, SK, SK_LV, skOf, TR_MAX, TR_UP, trOf, evOf, trCost, trSecs, trWhy, trUp, evolve, PK, has, pkDue, offer, choose, mercs, sacMax, RES, RES_N, UK, CLS_N, BEATS, COUNTER, UNIT, RACE, RID, MERC, mercCap, B, SPEC_D, F, fName, F_MAX, VER, STAGE_N, SUB_N, stage, stageN, cap, isF, lvMax, cost, secs, HALL_REQ, prodAt, sum, add, GEN, GEN_AT, genBest, genLv, genV, battle, share, power, cut, N, C0, RING, inner, dist, newWorld, vision, inSight, owned, nodes, siteCap, slots, out, TOWN, TOWN_MAX, FOLD_T, towns, townOn, townCap, townNext, farmMul, farmCap, campMul, townDef, townCost, townSecs, townWhy, townBuild, townTrainWhy, townTrain, townUnitSecs, canSendFrom, pool, rates, allUnits, unitCost, unitSecs, eggRate, eggCap, tideUp, tideMul, TIDE, charm, revive, eta, upWhy, upgrade, trainWhy, train, hatch, tradeRate, trade, target, lookers, lookMax, lookWhy, lookSecs, look, marchSecs, needPass, sendWhy, send, posOf, recall, callGar, forestOn, forestDef, defSide, sacMul, atkSide, preview, label, step, run, think, muster, might, note, HOLD, BONUS, LOOT, GUARD };
+root.G = { JOB3_AT, jobOf, jobN, jobCap, redirWhy, redirect, ruinOf, merWhy, merBuy, fixRuin, MER_T, startU, SHD_T, shdFree, shdWhy, shdOn, NB, NB_AT, FREE_AT, FREE_WAIT, FREE_ADD, lvOf, nbCap, nbUsed, freeCap, fixNb, razeWhy, raze, freeN, plant, MIS, misCap, misSecs, misXp, misGain, misWhy, misGo, bedCap, bedN, healCost, healSecs, healWhy, heal, TAC, tacOf, tacWhy, tacSet, vaultOf, towDef, ALT, altWait, altCost, altWhy, altCast, buffOn, REG, regAt, regMul, TRO, BOSS_LOOT, roadMul, isBase, met, wishAns, ASK_T, WISH_NO, WISH_BAD, useMap, townMax, giftFav, wishOf, wishWhy, wishGive, WISH_FAV, beastNeed, evAt, evStart, FAV_AT, favOf, allied, shaky, giftCost, giftWhy, gift, allyWhy, ally, aidWhy, aid, unally, betrayWhy, coJoin, peace, truceT, truceCost, truceWhy, truce, coOn, held, TRUCE_T, EARLY, early, earlyP, SK, SK_LV, skOf, TR_MAX, TR_UP, trOf, evOf, trCost, trSecs, trWhy, trUp, evolve, PK, has, pkDue, offer, choose, mercs, sacMax, RES, RES_N, UK, CLS_N, BEATS, COUNTER, UNIT, RACE, RID, MERC, mercCap, B, SPEC_D, F, fName, F_MAX, VER, STAGE_N, SUB_N, stage, stageN, cap, isF, lvMax, cost, secs, HALL_REQ, prodAt, sum, add, GEN, GEN_AT, genBest, genLv, genV, battle, share, power, cut, N, C0, RING, inner, dist, newWorld, vision, inSight, owned, nodes, siteCap, slots, out, TOWN, TOWN_MAX, FOLD_T, towns, townOn, townCap, townNext, farmMul, farmCap, campMul, townDef, townCost, townSecs, townWhy, townBuild, townTrainWhy, townTrain, townUnitSecs, canSendFrom, pool, rates, allUnits, unitCost, unitSecs, eggRate, eggCap, tideUp, tideMul, TIDE, charm, revive, eta, upWhy, upgrade, trainWhy, train, hatch, tradeRate, trade, target, lookers, lookMax, lookWhy, lookSecs, look, marchSecs, needPass, sendWhy, send, posOf, recall, callGar, forestOn, forestDef, defSide, sacMul, atkSide, preview, label, step, run, think, muster, might, note, HOLD, BONUS, LOOT, GUARD };
 if (typeof module !== 'undefined') module.exports = root.G;
 })(typeof self !== 'undefined' ? self : globalThis);
