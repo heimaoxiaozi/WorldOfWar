@@ -35,6 +35,8 @@ function tipFind() { const T = W.tp, nx = (k, t, r, o) => ({ k, t, r, ...o }), i
   if (!T.site && inc && inc.to.k === 'site') return nx('site', '有人来抢你占的地。护罩只保护主城，这里要<b>派兵驻守</b>：到地图点那块地，选「派兵驻守」。', () => elSpot('#nav [data-n=map]'));
   if (tab === 'city' && !T.east && me.lv.hall >= 2 && pan < 5 && !$('ew').hidden) return nx('east', '旁边开了<b>东区</b>，可以盖六种新建筑。点这里，或者用手指左右拖。', () => elSpot('#ew'));
   if (!T.met && W.t > 900 && W.cities.some(c => c.ai && G.met(W, c))) { const c = W.cities.find(c => c.ai && G.met(W, c)); return nx('met', `我们认识了<b>${esc(c.name)}</b>（${RACE[c.race].n}）。送礼、停战、结盟，都在<b>武将</b>页的「各家关系」。`, () => elSpot('#nav [data-n=gen]')); }
+  if (!T.ruin && tab === 'map' && (W.ruins || []).some(r => !r.done && W.seen[r.x + r.y * N] && G.dist(r, me) < 12)) return nx('ruin', '地图上的<b>遗迹</b>可以派侦察兵去搜，会找到资源、古兵或兵书。别家也会来抢，先到先得。', () => null);
+  if (!T.mer && W.mer && W.mer.t1 > W.t) return nx('mer', '<b>流浪商人</b>来了，就在城外，停留 2 小时。去地图点他，价钱比市场好。', () => elSpot('#nav [data-n=map]'));
   if (!T.town && me.lv.hall >= 7) return nx('town', '可以建<b>小城</b>了。到地图点自己占下的 2 级以上资源点，选「建小城」。', () => elSpot('#nav [data-n=map]'));
   if (!T.pass && me.lv.hall >= 6) return nx('pass', '变强了。下一个大目标是<b>关隘</b>：占到一座，才能进内圈抢古王座。', () => elSpot('#nav [data-n=map]'));
   return null; }
