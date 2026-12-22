@@ -28,3 +28,24 @@ function endSheet() { const o = W.cities[W.over.o], st = me.st, rk = W.cities.ma
 let bkAt = 0;
 function backup(s) { const n = Date.now(); if (n - bkAt < 600e3) return; bkAt = n; try { const b1 = JSON.parse(localStorage.getItem(KEY + '.b1') || 'null'); if (b1 && n - b1.at > 3600e3) localStorage.setItem(KEY + '.b2', JSON.stringify(b1)); localStorage.setItem(KEY + '.b1', JSON.stringify({ at: n, s })); } catch (e) { try { localStorage.removeItem(KEY + '.b2'); } catch (e2) {} } }
 const backups = () => ['.b1', '.b2'].map(k => { try { return JSON.parse(localStorage.getItem(KEY + k) || 'null'); } catch (e) { return null; } }).filter(Boolean);
+
+// —— 反馈：声音和小特效 ——  每半秒比一次前后状态，有变化才响一下/闪一下；同类声音有最短间隔，不会吵
+let FX0 = null; const FXB = {}, FXS = new Map(), FXL = (window.FXL = []), pf = (k, ...a) => { FXL.push(k); if (FXL.length > 20) FXL.shift(); play(k, ...a); };
+function fxTick() { if (!W || !me || W.over && FX0) return; const now = performance.now(), my = W.marches.filter(m => m.o === 0 && !m.dead), st = { lv: Object.assign({}, me.lv), tr: !!me.train, hl: !!me.heal, sh: me.shield || 0, home: new Map(my.filter(m => m.home).map(m => [m.id, m])), own: new Set(G.owned(W, 0).map(s => s.id)), th: W.sites[4] && W.sites[4].owner, dead: W.cities.filter(c => c.dead).length, W };
+  const o = FX0; FX0 = st; if (!o || o.W !== W) return;
+  for (const k in st.lv) if (st.lv[k] > (o.lv[k] || 0)) FXB[k] = now;
+  if (o.tr && !st.tr || o.hl && !st.hl) pf('ready', .9, 1, 1);
+  if (st.sh > o.sh + 600) { pf('shield', .8, 1, 2); FXS.set(me, { k: 'sh', at: now }); }
+  let back = 0, loot = 0; for (const [id, m] of o.home) if (!st.home.has(id) && W.t >= m.t1 - 1) { back++; if (m.loot && RES.some(r => m.loot[r] > 0)) loot++; const t = m.hs != null ? W.sites[m.hs] : me; FXS.set(t, { k: 'home', at: now }); }
+  if (back) { pf('home', .8, 1, 1.5); if (loot) setTimeout(() => pf('loot', .9, 1, 1), 420); }
+  for (const id of st.own) if (!o.own.has(id)) { const s = W.sites[id]; FXS.set(s, { k: 'flag', at: now }); pf('flag', .9, 1, 1); }
+  if (st.th === 0 && o.th !== 0 || st.dead > o.dead) pf('bell', .9, 1, 5);
+  for (const [k, v] of FXS) if (now - v.at > 1600) FXS.delete(k); }
+// 城里升级完成：建筑底下一圈金光往外扩，几点火星往上飘（约 1 秒）
+function upFx(x, y, h, w, p) { const c = X, a = 1 - p, r = Math.max(40, w * .55) * (.6 + p * .7); c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,210,120,${a * .9})`; c.lineWidth = 3 * a + 1; c.beginPath(); c.ellipse(x, y - 4, r, r * .34, 0, 0, 7); c.stroke(); glow(c, '#ffcf70', x, y - h * .45, Math.max(50, w * .6), a * .45); c.fillStyle = `rgba(255,226,160,${a})`; for (let i = 0; i < 9; i++) { const g = i * 2.4, d = r * (.35 + .5 * ((i * 37) % 10) / 10); c.beginPath(); c.arc(x + Math.cos(g) * d, y - 6 - p * h * (.5 + ((i * 53) % 10) / 20) + Math.sin(g) * d * .3, 2.2 * a + .6, 0, 7); c.fill(); } c.restore(); }
+// 地图：护罩开启的涟漪、占领资源点的光环、部队回城的尘土
+function mapFx(f, x, y, h, z, hz, now) { const p = Math.min(1, (now - f.at) / 1500), a = 1 - p, c = X; c.save();
+  if (f.k === 'sh') { c.strokeStyle = `rgba(190,235,255,${a * .9})`; c.lineWidth = 2.5; for (let i = 0; i < 2; i++) { const q = Math.min(1, p * 1.4 - i * .25); if (q <= 0) continue; c.globalAlpha = 1 - q; c.beginPath(); c.ellipse(x, y - hz * .35, z * (1 + q * 1.3), hz * (1 + q * 1.3), 0, 0, 7); c.stroke(); } }
+  else if (f.k === 'flag') { c.globalCompositeOperation = 'lighter'; c.strokeStyle = `rgba(255,214,120,${a})`; c.lineWidth = 3 * a + .5; c.beginPath(); c.ellipse(x, y - hz * .35, z * (.6 + p * 1.1), hz * (.6 + p * 1.1), 0, 0, 7); c.stroke(); glow(c, '#ffd27a', x, y - h * .4, z * 1.1, a * .5); }
+  else if (f.k === 'home') { c.fillStyle = '#b39c74'; for (let i = 0; i < 7; i++) { const g = i * .9 + 1, d = z * (.3 + p * .9); c.globalAlpha = a * .35; c.beginPath(); c.ellipse(x + Math.cos(g) * d, y - 2 - p * 8 + Math.sin(g) * d * .3, z * (.12 + p * .2), z * (.08 + p * .12), 0, 0, 7); c.fill(); } }
+  c.restore(); }
