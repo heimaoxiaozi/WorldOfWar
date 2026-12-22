@@ -133,7 +133,8 @@ function alGo(b) { if (b.dataset.more) return alSheet(); if (b.dataset.pk) retur
 $('quest').onclick = e => { if (e.target.closest('[data-lk]')) return toast('点地图上黑色的地方，派侦察兵去探路'); const b = e.target.closest('[data-ma]'); if (b) { const m = W.marches.find(q => q.id == b.dataset.ma); if (m) { const p = G.posOf(W, m); if (tab !== 'map') go('map'); cam.x = p.x; cam.y = p.y; PING = { id: m.id, until: performance.now() + 5000 }; } marchSheet(+b.dataset.ma); } };
 
 // —— 弹层 ——
-function open_(fn) { play('open', .7); $('sheet').className = ''; sheetFn = () => { const s = $('sheet'), y = s.scrollTop; if (setH(s, '<button class="x" aria-label="关闭">✕</button>' + fn())) { s.scrollTop = y; s.querySelector('.x').onclick = close; } }; $('sheet')._h = null; $('sheet').style.display = $('mask').style.display = 'block'; $('sheet').scrollTop = 0; sheetFn(); }
+// 打开面板：同一个面板重画（点了面板里的按钮）就保留滑到的位置，换了面板才回到顶
+function open_(fn) { const s0 = $('sheet'), was = s0.style.display === 'block', h0 = was && s0.querySelector('h2') ? s0.querySelector('h2').textContent : null, y0 = s0.scrollTop; s0.className = ''; sheetFn = () => { const s = $('sheet'), y = s.scrollTop; if (setH(s, '<button class="x" aria-label="关闭">✕</button>' + fn())) { s.scrollTop = y; s.querySelector('.x').onclick = close; } }; s0._h = null; s0.style.display = $('mask').style.display = 'block'; s0.scrollTop = 0; sheetFn(); const same = h0 != null && s0.querySelector('h2') && s0.querySelector('h2').textContent === h0; if (same) s0.scrollTop = y0; else play('open', .7); }
 function close() { $('sheet').style.display = $('mask').style.display = 'none'; sheetFn = null; sel = tab === 'map' ? sel : null; }
 $('mask').onclick = close; let A = {}; const on = (id, fn) => { A[id] = fn; return `data-a="${id}"`; };
 $('app').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && A[b.dataset.a]) A[b.dataset.a](b); });
