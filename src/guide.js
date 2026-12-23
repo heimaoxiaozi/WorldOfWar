@@ -30,7 +30,7 @@ function gdStep() { const g = W.gd, R = RACE[me.race], u = R.u.s, camp = W.sites
     return gdAtk(s, [`最后一件事：去占一块地。点<b>地图</b>。`, `这块地没人管。<b>点它</b>。`, `守军也是骑兵，还是用枪兵。点<b>进攻</b>。`, `把<b>${u}</b>拉到最右边。`, `点<b>出发</b>。`]); }
   return { t: `基本的都会了。接下来跟着城里下面的<b>任务</b>走，每完成一个都有资源拿。<br>其他的，碰到了我再告诉你。`, r: null, next: '开始吧', go: gdEnd }; }
 // 碰到才教
-function tipFind() { const T = W.tp, nx = (k, t, r, o) => ({ k, t, r, ...o }), inc = W.marches.find(m => m.o > 0 && !m.home && m.mode === 'atk' && (me.race === 'elf' || G.inSight(W, G.posOf(W, m))) && (m.to.k === 'city' ? m.to.i === 0 : W.sites[m.to.i].owner === 0));
+function tipFind() { const T = W.tp, nx = (k, t, r, o) => ({ k, t, r, ...o }), inc = incAll()[0];
   if (!T.shd && inc && inc.to.k === 'city') return nx('shd', '有人来打你了！点<b>盾牌</b>，每天可以免费开一次 8 小时的护罩。', () => elSpot('#shd'));
   if (!T.site && inc && inc.to.k === 'site') return nx('site', '有人来抢你占的地。护罩只保护主城，这里要<b>派兵驻守</b>：到地图点那块地，选「派兵驻守」。', () => elSpot('#nav [data-n=map]'));
   if (tab === 'city' && !T.east && me.lv.hall >= 2 && pan < 5 && !$('ew').hidden) return nx('east', '旁边开了<b>东区</b>，可以盖六种新建筑。点这里，或者用手指左右拖。', () => elSpot('#ew'));
