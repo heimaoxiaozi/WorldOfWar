@@ -34,11 +34,11 @@ let FX0 = null; const FXB = {}, FXS = new Map(), FXL = (window.FXL = []), pf = (
 function fxTick() { if (!W || !me || W.over && FX0) return; const now = performance.now(), my = W.marches.filter(m => m.o === 0 && !m.dead), st = { lv: Object.assign({}, me.lv), tr: !!me.train, hl: !!me.heal, sh: me.shield || 0, home: new Map(my.filter(m => m.home).map(m => [m.id, m])), own: new Set(G.owned(W, 0).map(s => s.id)), th: W.sites[4] && W.sites[4].owner, dead: W.cities.filter(c => c.dead).length, W };
   const o = FX0; FX0 = st; if (!o || o.W !== W) return;
   for (const k in st.lv) if (st.lv[k] > (o.lv[k] || 0)) FXB[k] = now;
-  if (o.tr && !st.tr || o.hl && !st.hl) pf('ready', .9, 1, 1);
+  if (o.tr && !st.tr || o.hl && !st.hl) pf('ready', .9, 1, 4);
   if (st.sh > o.sh + 600) { pf('shield', .8, 1, 2); FXS.set(me, { k: 'sh', at: now }); }
   let back = 0, loot = 0; for (const [id, m] of o.home) if (!st.home.has(id) && W.t >= m.t1 - 1) { back++; if (m.loot && RES.some(r => m.loot[r] > 0)) loot++; const t = m.hs != null ? W.sites[m.hs] : me; FXS.set(t, { k: 'home', at: now }); }
-  if (back) { pf('home', .8, 1, 1.5); if (loot) setTimeout(() => pf('loot', .9, 1, 1), 420); }
-  for (const id of st.own) if (!o.own.has(id)) { const s = W.sites[id]; FXS.set(s, { k: s.type === 'pass' || s.type === 'throne' ? 'big' : 'flag', at: now }); pf('flag', .9, 1, 1); }
+  if (back) { pf('home', .8, 1, 3); if (loot) setTimeout(() => pf('loot', .9, 1, 4), 420); }
+  for (const id of st.own) if (!o.own.has(id)) { const s = W.sites[id]; FXS.set(s, { k: s.type === 'pass' || s.type === 'throne' ? 'big' : 'flag', at: now }); pf('flag', .9, 1, 2); }
   if (st.th === 0 && o.th !== 0 || st.dead > o.dead) pf('bell', .9, 1, 5);
   if (st.th >= 0 && !W.over) { const L = st.thL = G.HOLD * 3600 - (W.hold[st.th] || 0); if (o.th === st.th && o.thL != null) for (const [v, n] of [[3600, '1 小时'], [1800, '30 分钟'], [600, '10 分钟']]) if (o.thL > v && L <= v) { pf('bell', 1, 1, 3); toast((st.th ? W.cities[st.th].name : '你') + '再守 ' + n + '就' + (st.th ? '夺得天下，快去抢王座！' : '赢了，守住王座！')); } }
   for (const [k, v] of FXS) if (now - v.at > (v.k === 'big' ? 3200 : 1600)) FXS.delete(k); }
