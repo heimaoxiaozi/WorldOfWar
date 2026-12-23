@@ -73,6 +73,9 @@ put('found',soft(src('cur/found'),3600,.7),-28);put('done',src('cur/done'),-26);
 put('ready',soft(lay((dr,1,0),(dr,.8,.16),(src('rpgpack/chainmail1',L=.4),.5,.05)),3600),-26)
 put('home',soft(src('cur/home'),4000),-27)
 cl=src('RPGsounds_Kenney/cloth1');put('flag',soft(lay((dr,1,0),(cl,.9,.05)),3600),-28)
+# 来信：展开信纸 + 轻轻一放；low：坏消息，两下闷鼓（号角只给敌军来袭）
+put('letter',soft(lay((src('sfx100/paper_02'),.8,0),(src('RPGsounds_Kenney/bookPlace1'),.55,.3)),3600,.45),-31)
+put('low',soft(lay((dr,1,0),(dr,.75,.3)),2600),-28)
 put('bell',src('cur/bell'),-23,fo=1)
 old=json.load(open('/home/claude/sg/audio.json')) if not os.path.exists('/tmp/sfx/old.json') else json.load(open('/tmp/sfx/old.json'))
 if not os.path.exists('/tmp/sfx/old.json'):json.dump(old,open('/tmp/sfx/old.json','w'))
